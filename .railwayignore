@@ -1,0 +1,9 @@
+# Never upload local secrets or build output; Railway builds from source.
+.env*.local
+node_modules
+.next
+.next-*
+.tmp-test
+tsconfig.tsbuildinfo
+# Local development database (PGlite)
+.data
