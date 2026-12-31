@@ -43,6 +43,7 @@ export async function POST(req: NextRequest) {
     // A changed password should lock out anyone else who had it — keep only this device signed in.
     const token = req.cookies.get(SESSION_COOKIE)?.value ?? '';
     await query(`delete from sessions where user_id = $1 and token_hash <> $2`, [user.id, createHash('sha256').update(token).digest('hex')]);
+    await query(`delete from app_sessions where subject_kind = 'user' and subject_id = $1`, [user.id]);
   }
   return json({ ok: true, created: !existing });
 }

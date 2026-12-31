@@ -46,11 +46,20 @@ export async function GET(req: NextRequest) {
     const bySub = await q<UserRow>(`select id, email, name, role, workspace_id, google_sub from users where google_sub = $1`, [profile.sub]);
     let user = bySub.rows[0];
     if (!user) {
-      const byEmail = await q<UserRow>(`select id, email, name, role, workspace_id, google_sub from users where email = $1`, [profile.email]);
+      const byEmail = await q<UserRow & { email_verified_at: string | null }>(
+        `select id, email, name, role, workspace_id, google_sub, email_verified_at from users where email = $1`,
+        [profile.email],
+      );
       user = byEmail.rows[0];
       // Same email but already tied to a different Google account: don't silently re-link.
       if (user?.google_sub && user.google_sub !== profile.sub) return { error: 'google_mismatch' as const };
       if (user) {
+        // Never confirmed: whoever set that password didn't prove the inbox, so it stops working.
+        if (!byEmail.rows[0].email_verified_at) {
+          await q(`update users set password_hash = null where id = $1`, [user.id]);
+          await q(`delete from sessions where user_id = $1`, [user.id]);
+          await q(`delete from app_sessions where subject_kind = 'user' and subject_id = $1`, [user.id]);
+        }
         await q(`update users set google_sub = $2, email_verified_at = coalesce(email_verified_at, now()) where id = $1`, [user.id, profile.sub]);
       }
     }

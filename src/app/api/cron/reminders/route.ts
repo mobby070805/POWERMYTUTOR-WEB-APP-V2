@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import type { NextRequest } from 'next/server';
 import { json } from '@/lib/server/auth';
 import { db } from '@/lib/server/db';
@@ -12,7 +13,9 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(req: NextRequest) {
   const secret = process.env.CRON_SECRET?.trim();
-  if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) return json({ error: 'Not allowed.' }, 401);
+  const got = Buffer.from(req.headers.get('authorization') ?? '');
+  const want = Buffer.from(`Bearer ${secret ?? ''}`);
+  if (!secret || got.length !== want.length || !timingSafeEqual(got, want)) return json({ error: 'Not allowed.' }, 401);
   const out = await runPlanReminders((await db()).query);
   return json(out);
 }

@@ -41,7 +41,7 @@ export function NotificationsList({ call }: { call: Call }) {
         )}
       </div>
       {items.length === 0 ? (
-        <div className="card"><EmptyState icon={Bell} title="No notifications yet" description="No notifications yet" /></div>
+        <div className="card"><EmptyState icon={Bell} title="No notifications yet" /></div>
       ) : (
         <ul className="card divide-y divide-ink/[0.06] overflow-hidden">
           {items.map((i) => (

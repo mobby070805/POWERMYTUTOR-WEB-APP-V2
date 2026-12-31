@@ -13,7 +13,16 @@ const nextConfig = {
   async headers() {
     if (process.env.NODE_ENV !== 'production') return [];
     return [
-      { source: '/:path*', headers: [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }] },
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          // No page can be shown inside another site's frame (stops click-tricking).
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        ],
+      },
       // Shared result links are for parents only — keep them out of search engines.
       { source: '/c/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
     ];

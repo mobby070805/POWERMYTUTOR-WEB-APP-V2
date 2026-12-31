@@ -11,6 +11,7 @@ import { academicYearFor, addDays, compareRoll, formatDate, formatTime, plural, 
 import { currencyLabel } from '@/lib/region';
 import { connectGoogleUrl, createClassEvent, localTimeZone, useGoogleStatus } from '@/lib/google/client';
 import { useStore } from '@/lib/store';
+import { useAcademyMode } from '@/lib/appApi';
 import { useTerms } from '@/lib/terms';
 import type { BatchMode } from '@/lib/types';
 
@@ -96,6 +97,9 @@ export function BatchWizard({ open, onClose, classId, resume }: { open: boolean;
   const { classes, batches, teachers, subjects, students, classNames, batchById, saveBatch, saveTeacher, moveStudents, addStudents } = useStore();
   const { status: google } = useGoogleStatus();
   const today = todayISO();
+  // Karate, football…: batches keep running (no school year), so no last day by default.
+  const academyMode = useAcademyMode();
+  const marks = !academyMode || academyMode.marks;
 
   const blank = (): Draft => ({
     classId: classId || classes[0]?.id || '',
@@ -113,7 +117,7 @@ export function BatchWizard({ open, onClose, classId, resume }: { open: boolean;
     startTime: '17:00',
     endTime: '18:00',
     startDate: today,
-    endDate: sessionEnd(today),
+    endDate: marks ? sessionEnd(today) : '',
     calendar: true,
     inviteTeacher: true,
     inviteParents: false,
@@ -643,7 +647,7 @@ export function BatchWizard({ open, onClose, classId, resume }: { open: boolean;
                             ] as [MeetChoice, string, string][]
                           ).map(([v, label, hint]) => (
                             <label key={v} className="flex cursor-pointer items-start gap-3 rounded-xl p-2 hover:bg-cream-soft/60">
-                              <input type="radio" name="meet" className="mt-1 accent-[#1C1917]" checked={d.meetChoice === v} onChange={() => set('meetChoice', v)} />
+                              <input type="radio" name="meet" className="mt-1 accent-brand" checked={d.meetChoice === v} onChange={() => set('meetChoice', v)} />
                               <span className="min-w-0 text-[13px]">
                                 <span className="flex items-center gap-1.5 font-medium text-ink">
                                   {v === 'google' && <GoogleLogo className="h-3.5 w-3.5" />}
@@ -734,7 +738,7 @@ export function BatchWizard({ open, onClose, classId, resume }: { open: boolean;
                                   return (
                                     <li key={s.id}>
                                       <label className={`flex cursor-pointer items-center gap-3 px-4 py-2 ${on ? 'bg-ink/[0.04]' : 'hover:bg-cream-soft/60'}`}>
-                                        <input type="checkbox" className="h-4 w-4 accent-[#1C1917]" checked={on} onChange={() => togglePick(s.id)} />
+                                        <input type="checkbox" className="h-4 w-4 accent-brand" checked={on} onChange={() => togglePick(s.id)} />
                                         <span className="min-w-0 flex-1">
                                           <span className="block truncate text-sm font-medium">{s.name}</span>
                                           <span className="block truncate text-[12px] text-ink-muted">
@@ -883,7 +887,7 @@ export function BatchWizard({ open, onClose, classId, resume }: { open: boolean;
                         </p>
                       ) : (
                         <label className="mt-2 flex items-start gap-3">
-                          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#1C1917]" checked={d.calendar} onChange={(e) => set('calendar', e.target.checked)} />
+                          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand" checked={d.calendar} onChange={(e) => set('calendar', e.target.checked)} />
                           <span className="text-[13px]">
                             <span className="font-medium text-ink">Add these classes to Google Calendar</span>
                             <span className="block text-ink-muted">A recurring event with the room and timing — no meeting link.</span>
@@ -899,7 +903,7 @@ export function BatchWizard({ open, onClose, classId, resume }: { open: boolean;
                               <label className="flex items-start gap-3 text-[13px]">
                                 <input
                                   type="checkbox"
-                                  className="mt-0.5 h-4 w-4 accent-[#1C1917]"
+                                  className="mt-0.5 h-4 w-4 accent-brand"
                                   checked={d.inviteTeacher}
                                   disabled={!teacher?.email}
                                   onChange={(e) => set('inviteTeacher', e.target.checked)}
@@ -911,7 +915,7 @@ export function BatchWizard({ open, onClose, classId, resume }: { open: boolean;
                               <label className="flex items-start gap-3 text-[13px]">
                                 <input
                                   type="checkbox"
-                                  className="mt-0.5 h-4 w-4 accent-[#1C1917]"
+                                  className="mt-0.5 h-4 w-4 accent-brand"
                                   checked={d.inviteParents}
                                   disabled={!parentEmails.length}
                                   onChange={(e) => set('inviteParents', e.target.checked)}

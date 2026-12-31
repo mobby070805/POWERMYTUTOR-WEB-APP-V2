@@ -7,6 +7,7 @@ import { wordsFor, type Level } from '@/lib/activities';
 import { appApi, useAcademyMode } from '@/lib/appApi';
 import { compareRoll, formatShortDate, photoUrl } from '@/lib/format';
 import { useStore } from '@/lib/store';
+import { localDay } from '@/lib/region';
 
 export interface ProgressData {
   activities: string[];
@@ -125,7 +126,7 @@ export function ProgressView() {
       <PageHeader title={word} description={data ? `${rows.length} students` : undefined} />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="Students" value={rows.length} sub={`${levelBatches.length} batches`} />
+        <StatCard label="Students" value={rows.length} sub={`${levelBatches.length} batch${levelBatches.length === 1 ? '' : 'es'}`} />
         <StatCard label="Ready for next level" value={ready} sub="All skills done" />
         <StatCard label="Finished all levels" value={finished} />
         <StatCard label="Badges this month" value={badgesMonth} />
@@ -195,7 +196,7 @@ export function ProgressView() {
                           <ul className="mt-1 space-y-0.5 text-[13px] text-ink">
                             {lv.badges.slice(0, 6).map((b) => (
                               <li key={b.id}>
-                                {b.title} <span className="text-ink-muted">· {formatShortDate(b.at.slice(0, 10))}</span>
+                                {b.title} <span className="text-ink-muted">· {formatShortDate(localDay(b.at))}</span>
                               </li>
                             ))}
                           </ul>

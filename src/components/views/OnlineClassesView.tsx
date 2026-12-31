@@ -81,7 +81,7 @@ export function OnlineClassesView() {
       </div>
       <div className="card mt-4 overflow-hidden">
         {list.length === 0 ? (
-          <EmptyState icon={Video} title={tab === 'today' ? 'No online classes today' : tab === 'upcoming' ? 'No online classes planned' : 'No online classes in the last 30 days'} description="No online classes" />
+          <EmptyState icon={Video} title={tab === 'today' ? 'No online classes today' : tab === 'upcoming' ? 'No online classes planned' : 'No online classes in the last 30 days'} description="Teachers add online classes from their app." />
         ) : (
           <div className="divide-y divide-cream-line">
             {list.map((c) => {

@@ -66,13 +66,22 @@ export function FeeRemindersView() {
         </div>
       ) : plan.totals.families === 0 ? (
         <div className="card card-pad text-center">
-          <CheckCircle2 className={`mx-auto h-9 w-9 ${plan.skipped.recentlyReminded ? 'text-ink-muted' : 'text-green'}`} />
-          <h2 className="mt-2 font-display text-lg font-bold">{plan.skipped.recentlyReminded ? 'Everyone was reminded recently' : 'No unpaid fees'}</h2>
+          <CheckCircle2 className={`mx-auto h-9 w-9 ${plan.skipped.recentlyReminded || plan.skipped.noContact ? 'text-ink-muted' : 'text-green'}`} />
+          <h2 className="mt-2 font-display text-lg font-bold">
+            {plan.skipped.recentlyReminded ? 'Everyone was reminded recently' : plan.skipped.noContact ? 'No one to remind' : 'No unpaid fees'}
+          </h2>
           <p className="text-sm text-ink-muted">
             {plan.skipped.recentlyReminded
               ? `${plan.skipped.recentlyReminded} famil${plan.skipped.recentlyReminded === 1 ? 'y was' : 'ies were'} reminded in the last 3 days. Each family is reminded at most once every 3 days.`
-              : 'All fees are paid'}
+              : plan.skipped.noContact
+                ? ''
+                : 'All fees are paid'}
           </p>
+          {plan.skipped.noContact > 0 && (
+            <p className="mt-1 text-sm text-ink-muted">
+              {plan.skipped.noContact} famil{plan.skipped.noContact === 1 ? 'y owes fees but has' : 'ies owe fees but have'} no email and no WhatsApp consent. Add a parent email on the student.
+            </p>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

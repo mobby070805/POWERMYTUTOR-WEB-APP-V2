@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
       [userId, hash],
     );
     await destroyUserSessions(userId, q);
+    await q(`delete from app_sessions where subject_kind = 'user' and subject_id = $1`, [userId]);
     return { user: rows[0], session: await createSession(userId, req, q) };
   });
   if (!out) return json({ error: 'This link has expired or was already used. Ask for a new one.' }, 400);

@@ -130,7 +130,7 @@ function NewEvent({ data, onDone }: { data: OwnerData; onDone: () => void }) {
       <div className="mt-4 space-y-4">
         <div><span className="label">Type</span><Chips value={kind} options={EVENT_KINDS} onChange={setKind} /></div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Name" className="sm:col-span-2"><input className="input" maxLength={100} placeholder="e.g. Annual dance recital, Yellow belt grading" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+          <Field label="Name" className="sm:col-span-2"><input className="input" maxLength={100} placeholder="e.g. Annual day, Science exhibition" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
           <Field label="Date"><input className="input" type="date" min={data.today} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         </div>
         <Field label="Place (optional)"><input className="input" maxLength={100} placeholder="e.g. Town hall, our academy" value={place} onChange={(e) => setPlace(e.target.value)} /></Field>

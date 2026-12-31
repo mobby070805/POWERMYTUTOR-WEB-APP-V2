@@ -187,7 +187,7 @@ export function StudentForm({
         <label className="flex items-start gap-3 rounded-2xl border border-ink/10 p-3.5 sm:col-span-2">
           <input
             type="checkbox"
-            className="mt-0.5 h-4 w-4 accent-[#1C1917]"
+            className="mt-0.5 h-4 w-4 accent-brand"
             checked={d.whatsappOptIn}
             onChange={(e) => set('whatsappOptIn', e.target.checked)}
           />

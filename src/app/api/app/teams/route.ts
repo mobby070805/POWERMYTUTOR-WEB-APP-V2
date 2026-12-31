@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
     ? await query<{ id: string; student_id: string; kind: string; title: string; detail: string; created_at: string }>(
         `select id, student_id, kind, title, detail, created_at from app_awards where workspace_id = $1 and student_id = any($2) order by created_at desc limit 500`, [ws, memberIds])
     : { rows: [] };
-  const { rows: tr } = a.owner ? await query<{ data: unknown }>(`select data from records where workspace_id = $1 and kind = 'teachers'`, [ws]) : { rows: [] };
+  const { rows: tr } = await query<{ data: unknown }>(`select data from records where workspace_id = $1 and kind = 'teachers'`, [ws]);
   return json({
     today: todayIso(ws),
     isOwner: a.owner,

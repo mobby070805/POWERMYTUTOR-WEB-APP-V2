@@ -8,7 +8,7 @@ import { BarList, ColumnChart } from '@/components/charts/ColumnChart';
 import { LineChart } from '@/components/charts/LineChart';
 import { CardHeader, Delta, EmptyState, PageHeader, ScoreText, Segmented, StatCard } from '@/components/ui/primitives';
 import { averageOf, examStats, hasResults, rankStudents, studentSummary } from '@/lib/analytics';
-import { csvEscape, gradeBucket, gradeList, downloadFile, formatShortDate, gradeFor, slugify } from '@/lib/format';
+import { csvEscape, gradeBucket, gradeList, downloadFile, formatShortDate, gradeFor, slugify, plural } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import { useTerms } from '@/lib/terms';
 
@@ -52,7 +52,7 @@ export function PerformanceView() {
       .filter((g) => classExams.some((e) => e.groupId === g.id))
       .map((g) => ({
         label: g.name,
-        sub: `${classExams.filter((e) => e.groupId === g.id).length} exams`,
+        sub: plural(classExams.filter((e) => e.groupId === g.id).length, 'exam'),
         value: averageOf(perExam.filter((p) => p.e.groupId === g.id).map((p) => p.avg)),
       }));
     const byBatch = batches

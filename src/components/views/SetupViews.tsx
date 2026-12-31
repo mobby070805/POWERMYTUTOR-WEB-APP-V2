@@ -12,6 +12,10 @@ import { useStore } from '@/lib/store';
 import { grantAccess, inviteText, isValidLogin, sameLogin } from '@/lib/teacherApp';
 import type { Subject, Teacher } from '@/lib/types';
 import { WhatsAppLogo } from '@/components/ui/WhatsAppLogo';
+import { localDay } from '@/lib/region';
+import { useTerms } from '@/lib/terms';
+import { useOwnerData } from '@/lib/appApi';
+import Link from 'next/link';
 
 /* ---------------------------------- Subjects --------------------------------- */
 
@@ -144,12 +148,16 @@ export function TeachersView() {
   const { teachers, batches, subjects, classNames, subjectById } = useStore();
   const [form, setForm] = useState<{ open: boolean; teacher: Teacher | null }>({ open: false, teacher: null });
   const [accessFor, setAccessFor] = useState<string | null>(null);
+  const t = useTerms();
+  // App logins live on the server (App logins page); show who has one.
+  const { data: owner } = useOwnerData();
+  const logins = ((owner as { logins?: { role: string; links: { teacherId?: string }; active: boolean; lastLoginAt: string | null }[] } | null)?.logins ?? []).filter((l) => l.role === 'teacher');
 
   return (
     <div>
       <PageHeader
         title="Teachers"
-        description={`${plural(teachers.length, 'teacher')} · assign them to batches from Classes & batches`}
+        description={`${plural(teachers.length, 'teacher')} · assign them to batches from ${t.Levels} & batches`}
         actions={
           <button className="btn-primary btn-sm" onClick={() => setForm({ open: true, teacher: null })}>
             <Plus className="h-4 w-4" strokeWidth={2} />
@@ -165,6 +173,7 @@ export function TeachersView() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
           {teachers.map((t) => {
             const tb = batches.filter((b) => b.teacherId === t.id);
+            const login = logins.find((l) => l.links.teacherId === t.id && l.active);
             return (
               <div key={t.id} className="card card-pad flex flex-col">
                 <div className="flex items-start justify-between gap-2">
@@ -211,16 +220,12 @@ export function TeachersView() {
                 <div className="mt-2 flex items-center justify-between gap-2 text-[12px]">
                   <span className="inline-flex items-center gap-1.5 text-ink-muted">
                     <Smartphone className="h-3.5 w-3.5" strokeWidth={1.8} />
-                    {t.access?.enabled ? (t.access.lastSeenAt ? <span className="font-semibold text-green">Using the teacher app</span> : 'App invite sent') : 'No app access'}
+                    {login ? (login.lastLoginAt ? <span className="font-semibold text-green">Using the teacher app</span> : 'Login made · not signed in yet') : owner ? 'No app login' : ''}
                   </span>
-                  {t.access?.enabled ? (
-                    <button className="font-semibold text-ink hover:underline" onClick={() => setAccessFor(t.id)}>
-                      Sign-in details
-                    </button>
-                  ) : (
-                    <button className="font-semibold text-ink hover:underline" onClick={() => setForm({ open: true, teacher: t })}>
-                      Give access
-                    </button>
+                  {owner && (
+                    <Link href="/logins" className="font-semibold text-ink hover:underline">
+                      {login ? 'App logins' : 'Make login'}
+                    </Link>
                   )}
                 </div>
               </div>
@@ -268,7 +273,7 @@ function AccessModal({ teacherId, onClose }: { teacherId: string | null; onClose
             </div>
             <div className="num font-display text-3xl font-extrabold tracking-[0.2em] text-ink">{a.code}</div>
             <div className="mt-2 text-[12px] text-ink-muted">
-              {a.lastSeenAt ? `Using the app · last seen ${formatDate(a.lastSeenAt.slice(0, 10), { year: false })}` : `Invited ${formatDate(a.invitedAt, { year: false })} · not signed in yet`}
+              {a.lastSeenAt ? `Using the app · last seen ${formatDate(localDay(a.lastSeenAt), { year: false })}` : `Invited ${formatDate(a.invitedAt, { year: false })} · not signed in yet`}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -423,7 +428,7 @@ function TeacherForm({
           </div>
           <div className="rounded-2xl border border-ink/10 p-3.5 sm:col-span-2">
             <label className="flex items-start gap-3">
-              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#1C1917]" checked={app} onChange={(e) => setApp(e.target.checked)} />
+              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand" checked={app} onChange={(e) => setApp(e.target.checked)} />
               <span className="text-sm">
                 <span className="flex items-center gap-1 font-semibold text-ink">
                   Teacher app access

@@ -17,7 +17,7 @@ export interface DbHealth {
 export async function GET(req: NextRequest) {
   const user = await getSession(req);
   if (!user) return json({ error: 'Sign in required.' }, 401);
-  if (!isAdmin(user.email)) return json({ error: 'Not allowed.' }, 403);
+  if (!user.emailVerified || !isAdmin(user.email)) return json({ error: 'Not allowed.' }, 403);
   const { query } = await db();
   const [size, tables, version, started, pg] = await Promise.all([
     query<{ b: string }>(`select pg_database_size(current_database()) as b`),

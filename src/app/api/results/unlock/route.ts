@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { allowAttempt, json, sameOrigin } from '@/lib/server/auth';
 import { db } from '@/lib/server/db';
 import { PASSWORD, normPassword } from '@/lib/results';
-import { CODES_COOKIE, SLUG, parseCodes, resolveCode } from '@/lib/server/results';
+import { CODES_COOKIE, SLUG, parseCodes, resolveCode, signCode } from '@/lib/server/results';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
 
   const codes = [...parseCodes(req.cookies.get(CODES_COOKIE)?.value).filter((c) => c !== code), code];
   const res = json({ ok: true, ...hit });
-  res.cookies.set(CODES_COOKIE, codes.join('.'), {
+  res.cookies.set(CODES_COOKIE, codes.map(signCode).join('.'), {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',

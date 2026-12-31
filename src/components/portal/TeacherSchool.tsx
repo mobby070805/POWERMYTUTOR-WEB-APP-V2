@@ -8,7 +8,7 @@ import { EmptyState, Field } from '@/components/ui/primitives';
 import { useToast } from '@/components/ui/Toast';
 import { formatDate } from '@/lib/format';
 import { portalApi } from '@/lib/portalApi';
-import { isUS, usLetter, words } from '@/lib/region';
+import { isUS, usLetter, words, localDay } from '@/lib/region';
 import { addDays } from './familyData';
 import { Section } from './PortalShell';
 import { useAct, useTV } from './TeacherPages';
@@ -137,7 +137,7 @@ export function TermResults() {
       <Pickers sections={sections.map((b) => ({ id: b.id, label: v.batchLabel(b) }))} batchId={batchId} setBatchId={setBatchId} terms={school.terms} term={term} setTerm={setTerm} />
       <div className={`mb-4 flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm ${published ? 'border-green-200 bg-green-50 text-green-700' : 'border-cream-line bg-cream-soft text-ink-soft'}`}>
         {published ? <CheckCircle2 className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-        {published ? `Published ${formatDate(published.at.slice(0, 10), { year: true })}` : 'Not published'}
+        {published ? `Published ${formatDate(localDay(published.at), { year: true })}` : 'Not published'}
       </div>
 
       <Section title="Checklist">

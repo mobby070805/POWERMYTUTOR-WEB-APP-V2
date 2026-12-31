@@ -117,7 +117,7 @@ export function PhotoEditor({
             step={0.01}
             value={frame.zoom}
             onChange={(e) => update({ zoom: Number(e.target.value) })}
-            className="w-full accent-[#1C1917]"
+            className="w-full accent-brand"
             aria-label="Zoom"
           />
           <ZoomIn className="h-4 w-4 shrink-0 text-ink-muted" strokeWidth={1.8} />

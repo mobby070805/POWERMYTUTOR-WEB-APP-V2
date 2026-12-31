@@ -30,7 +30,7 @@ import { ago } from '@/components/views/NoticesView';
 import { certificateHtml, invoiceHtml, printHtml, receiptHtml, reportHtml, type Inst, type InvoiceDoc } from '@/lib/docs';
 import { formatDate, gradeFor } from '@/lib/format';
 import { portalApi } from '@/lib/portalApi';
-import { formatMoney, localNow, region } from '@/lib/region';
+import { formatMoney, localNow, region, localDay } from '@/lib/region';
 import { FamilyProvider, addDays, dayLabel, dueLabel, monthLabel, time12, useFamily, type FamilyView, type FInvoice } from './familyData';
 import { ChildSwitcher, ChildrenSection } from './FamilyChildren';
 import { ListCard, PortalShell, PortalState, Section } from './PortalShell';
@@ -427,12 +427,12 @@ function Journey({ v }: { v: FamilyView }) {
 
 function Awards({ v }: { v: FamilyView }) {
   if (!v.awards.length) return null;
-  const print = (a: FamilyView['awards'][number]) => printHtml(certificateHtml(instOf(v), { kind: a.kind === 'event' ? 'event' : 'level', name: v.student.name, title: a.title, detail: a.detail, date: a.at.slice(0, 10), by: a.by }), true);
+  const print = (a: FamilyView['awards'][number]) => printHtml(certificateHtml(instOf(v), { kind: a.kind === 'event' ? 'event' : 'level', name: v.student.name, title: a.title, detail: a.detail, date: localDay(a.at), by: a.by }), true);
   return (
     <Section title="Badges & certificates">
       <ListCard>
         {v.awards.map((a) => (
-          <Row key={a.id} onClick={() => print(a)} title={<span className="inline-flex items-center gap-2">{a.kind === 'event' ? <Trophy className="h-4 w-4 text-brand" /> : <Ribbon className="h-4 w-4 text-brand" />}{a.title}</span>} sub={`${a.detail} · ${formatDate(a.at.slice(0, 10))}`} right={<span className="text-[13px] font-semibold text-brand">Certificate</span>} />
+          <Row key={a.id} onClick={() => print(a)} title={<span className="inline-flex items-center gap-2">{a.kind === 'event' ? <Trophy className="h-4 w-4 text-brand" /> : <Ribbon className="h-4 w-4 text-brand" />}{a.title}</span>} sub={`${a.detail} · ${formatDate(localDay(a.at))}`} right={<span className="text-[13px] font-semibold text-brand">Certificate</span>} />
         ))}
       </ListCard>
     </Section>
@@ -574,7 +574,10 @@ export function FamilyFees() {
         {due.length > 0 && <PayOptions v={v} />}
       </div>
       {due.length > 0 && <Section title="Due"><ListCard>{due.map((i) => <FeeRow key={i.id} i={i} v={v} />)}</ListCard></Section>}
-      <Section title="Paid"><ListCard>{paid.length ? paid.map((i) => <FeeRow key={i.id} i={i} v={v} />) : <EmptyState icon={Wallet} title="No payments yet" />}</ListCard></Section>
+      {/* A part payment shows on its bill above (with its receipt), so "No payments yet" would be wrong there. */}
+      {(paid.length > 0 || !due.some((i) => (i.paid ?? 0) > 0)) && (
+        <Section title="Paid"><ListCard>{paid.length ? paid.map((i) => <FeeRow key={i.id} i={i} v={v} />) : <EmptyState icon={Wallet} title="No payments yet" />}</ListCard></Section>
+      )}
     </div>
   );
 }
@@ -797,7 +800,7 @@ export function FamilyNotices() {
   return (
     <div>
       <h1 className="mb-4 font-display text-2xl font-extrabold">Notices</h1>
-      {v.notices.length === 0 ? <div className="card"><EmptyState icon={Megaphone} title="No notices yet" description="No notices yet" /></div> : (
+      {v.notices.length === 0 ? <div className="card"><EmptyState icon={Megaphone} title="No notices yet" /></div> : (
         <div className="space-y-3">
           {v.notices.map((n) => (
             <div key={n.id} className="card card-pad">
@@ -818,7 +821,7 @@ export function FamilyGallery() {
   return (
     <div>
       <h1 className="mb-4 font-display text-2xl font-extrabold">Class gallery</h1>
-      {v.gallery.length === 0 ? <div className="card"><EmptyState icon={Images} title="No photos yet" description="No photos yet" /></div> : (
+      {v.gallery.length === 0 ? <div className="card"><EmptyState icon={Images} title="No photos yet" /></div> : (
         <div className="space-y-3">
           {v.gallery.map((g) => (
             <div key={g.id} className="card card-pad">
@@ -847,7 +850,7 @@ export function FamilyGallery() {
 export function FamilyMore() {
   const v = useV();
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       <div>
         <Section title="Class">
           <ListCard>

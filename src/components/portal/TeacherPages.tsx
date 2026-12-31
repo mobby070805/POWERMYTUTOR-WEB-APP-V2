@@ -224,7 +224,7 @@ export function TeacherAttendance({ batchId }: { batchId: string }) {
           <Check className="h-4 w-4" /> {saved ? 'Update attendance' : 'Save attendance'}
         </button>
       )}
-      <p className="mt-2 text-center text-[13px] text-ink-muted">Click a name to mark absent. You can change the last {BACK_DAYS} days.</p>
+      <p className="mt-2 text-center text-[13px] text-ink-muted">Tap a name to mark absent. You can change the last {BACK_DAYS} days.</p>
     </div>
   );
 }
@@ -380,7 +380,7 @@ function HomeworkForm({ h, onClose }: { h?: Homework; onClose: () => void }) {
         )}
         <Field label="Due on"><input type="date" className="input" min={v.today} value={dueOn} onChange={(e) => setDueOn(e.target.value)} /></Field>
       </div>
-      <Field label="Title"><input className="input" maxLength={140} placeholder="e.g. Practise 20 juggles" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+      <Field label="Title"><input className="input" maxLength={140} placeholder={v.words.homework.toLowerCase() === 'homework' ? 'e.g. Revise chapter 3' : 'e.g. Practise for 15 minutes daily'} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
       <Field label="Details (optional)"><textarea className="input min-h-[90px]" maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
       {keep.length > 0 && (
         <div className="flex flex-wrap gap-2">{keep.map((f) => <span key={f.id} className="inline-flex items-center gap-1 rounded-xl border border-cream-line px-2.5 py-1 text-[13px]">{f.name}<button type="button" aria-label="Remove" onClick={() => setKeep(keep.filter((x) => x.id !== f.id))}><X className="h-3.5 w-3.5" /></button></span>)}</div>
@@ -407,7 +407,7 @@ export function TeacherMarks() {
             {v.school && v.classBatches.length > 0 && <Link href="/teach/term-results" className="btn btn-ghost btn-sm">Publish results</Link>}
           </div>
           <ListCard>
-            {exams.length === 0 ? <EmptyState icon={Ribbon} title="No exams yet" description="No exams yet" /> : exams.map((e) => {
+            {exams.length === 0 ? <EmptyState icon={Ribbon} title="No exams yet" /> : exams.map((e) => {
               const students = v.examBatches(e).flatMap((b) => v.roster(b.id, e.date < v.today ? e.date : v.today));
               const tag = v.examTag(e.id)?.label;
               const done = students.filter((s) => { const m = v.markOf(e.id, s.id); return m && (m.absent || m.marks != null); }).length;

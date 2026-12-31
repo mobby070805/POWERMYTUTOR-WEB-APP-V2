@@ -45,8 +45,8 @@ function ShownPasswords({ list, inst, code, onClose }: { list: Shown[]; inst: st
     <div className="card card-pad mb-5 border-brand">
       <div className="flex items-start gap-3">
         <div className="flex-1">
-          <h2 className="h2">{list.length === 1 ? 'New password' : `${list.length} logins created`}</h2>
-          <p className="text-[13px] text-ink-muted">Send {list.length === 1 ? 'it' : 'each one'} now: passwords are shown only here. The old password no longer works. You can always make a new one later.</p>
+          <h2 className="h2">{list.length === 1 ? 'Login ready' : `${list.length} logins ready`}</h2>
+          <p className="text-[13px] text-ink-muted">Send {list.length === 1 ? 'it' : 'each one'} now: passwords are shown only here. You can make a new one any time.</p>
         </div>
         <button type="button" className="icon-btn" aria-label="Close" onClick={() => { if (sent.size >= list.length || window.confirm('Passwords not sent will not be shown again. Close?')) onClose(); }}><X className="h-4 w-4" /></button>
       </div>
@@ -191,7 +191,7 @@ export function LoginsView() {
           )}
           <input className="input mb-3" placeholder="Search by name or student ID" value={q} onChange={(e) => setQ(e.target.value)} />
           <div className="card divide-y divide-cream-line overflow-hidden">
-            {famRows.length ? famRows.slice(0, 300).map(row) : <EmptyState icon={KeyRound} title={lists.fam.length ? 'No match' : 'No logins yet'} />}
+            {famRows.length ? famRows.slice(0, 300).map(row) : <EmptyState icon={KeyRound} title={lists.fam.length ? 'No match' : 'No logins yet'} description={lists.fam.length || lists.missing.length ? undefined : 'Add students first. Their parent logins are made here.'} />}
           </div>
         </>
       ) : (

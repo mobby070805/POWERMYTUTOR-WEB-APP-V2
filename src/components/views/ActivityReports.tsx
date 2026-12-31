@@ -58,7 +58,7 @@ export function ActivityReports() {
 
   return (
     <div>
-      <PageHeader title="Reports" description={`${batches.length} batches`} />
+      <PageHeader title="Reports" description={`${batches.length} batch${batches.length === 1 ? '' : 'es'}`} />
       <section className="card card-pad">
         <CardHeader title="Spreadsheets" sub="Open in Excel or Google Sheets" />
         <div className="mt-4 flex flex-wrap gap-2">

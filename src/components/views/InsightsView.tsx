@@ -22,6 +22,7 @@ import { useStore } from '@/lib/store';
 import { useTerms } from '@/lib/terms';
 import type { Student } from '@/lib/types';
 import { WhatsAppLogo } from '@/components/ui/WhatsAppLogo';
+import { localDay } from '@/lib/region';
 
 type Tab = 'top' | 'weak' | 'teachers' | 'parents';
 const TABS: { value: Tab; label: string }[] = [
@@ -440,7 +441,7 @@ function Parents({ onLog }: { onLog: (s: Student) => void }) {
                       {s.parentName || 'Parent'} <span className="font-normal text-ink-muted">· {s.name}</span>
                     </span>
                     <span className="block truncate text-[12px] text-ink-muted">
-                      {last ? `Last: ${CHANNEL_LABEL[last.channel]}, ${formatDate(last.at.slice(0, 10), { year: false })}` : 'Never contacted'}
+                      {last ? `Last: ${CHANNEL_LABEL[last.channel]}, ${formatDate(localDay(last.at), { year: false })}` : 'Never contacted'}
                       {reasons.length ? ` · ${reasons.map((r) => r.label).join(', ')}` : ''}
                     </span>
                   </Link>
@@ -489,7 +490,7 @@ function Parents({ onLog }: { onLog: (s: Student) => void }) {
                         {c.channel === 'portal' ? `${s?.parentName || 'Parent'} opened the portal` : `${CHANNEL_LABEL[c.channel]} with ${s?.parentName || 'parent'}`}
                       </span>
                       <span className="block truncate text-[12px] text-ink-muted">
-                        {s?.name} · {relativeDay(c.at.slice(0, 10), today)}
+                        {s?.name} · {relativeDay(localDay(c.at), today)}
                         {c.note ? ` · ${c.note}` : ''}
                       </span>
                     </span>

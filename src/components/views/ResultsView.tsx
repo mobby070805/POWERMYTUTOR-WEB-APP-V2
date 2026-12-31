@@ -182,7 +182,7 @@ export function ResultsView() {
               <label className="flex cursor-pointer items-center gap-2 font-medium">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 accent-[#1C1917]"
+                  className="h-4 w-4 accent-brand"
                   checked={page.active}
                   onChange={(e) => save({ active: e.target.checked }, e.target.checked ? 'Results link is live' : 'Results link switched off')}
                 />
@@ -254,7 +254,7 @@ export function ResultsView() {
             <label className="flex cursor-pointer items-start gap-2.5 text-sm">
               <input
                 type="checkbox"
-                className="mt-0.5 h-4 w-4 accent-[#1C1917]"
+                className="mt-0.5 h-4 w-4 accent-brand"
                 checked={settings.completeOnly}
                 onChange={(e) => save({ settings: { ...settings, completeOnly: e.target.checked } })}
               />
@@ -266,7 +266,7 @@ export function ResultsView() {
             <label className="flex cursor-pointer items-start gap-2.5 text-sm">
               <input
                 type="checkbox"
-                className="mt-0.5 h-4 w-4 accent-[#1C1917]"
+                className="mt-0.5 h-4 w-4 accent-brand"
                 checked={settings.showPhotos !== false}
                 onChange={(e) => save({ settings: { ...settings, showPhotos: e.target.checked } })}
               />

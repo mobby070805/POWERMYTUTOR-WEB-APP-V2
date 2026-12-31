@@ -94,5 +94,5 @@ export function SubmitButton({ busy, children }: { busy: boolean; children: Reac
 
 /** Only allow same-site paths as a post-login destination. */
 export function safeNext(next: string | null, fallback: string) {
-  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/login') && !next.startsWith('/signup') ? next : fallback;
+  return next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') && !next.startsWith('/login') && !next.startsWith('/signup') ? next : fallback;
 }

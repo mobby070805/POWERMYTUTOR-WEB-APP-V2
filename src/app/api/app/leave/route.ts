@@ -173,7 +173,7 @@ export async function POST(req: NextRequest) {
             // The class teacher; with no class teacher, the Admin (who then decides).
             who: async () => (classTeacher ? teacherAccounts((await db()).query, ws, classTeacher) : adminsOf(ws)),
             title: `Leave request: ${s.name}`,
-            body: `${range(from, to)} · ${REASON_LABEL[reason]}${detail ? ` – ${detail.slice(0, 80)}` : ''}. Tap to approve or decline.`,
+            body: `${range(from, to)} · ${REASON_LABEL[reason]}${detail ? ` – ${detail.slice(0, 80).replace(/[.\s]+$/, '')}` : ''}. Tap to approve or decline.`,
             dedupe: `leave-ask:${id}`,
           },
         };
@@ -192,7 +192,7 @@ export async function POST(req: NextRequest) {
       );
       return {
         id,
-        tell: { who: () => adminsOf(ws), title: `Leave request: ${t?.name ?? 'Teacher'}`, body: `${range(from, to)} · ${REASON_LABEL[reason]}${detail ? ` – ${detail.slice(0, 80)}` : ''}. Tap to approve or decline.`, dedupe: `leave-ask:${id}` },
+        tell: { who: () => adminsOf(ws), title: `Leave request: ${t?.name ?? 'Teacher'}`, body: `${range(from, to)} · ${REASON_LABEL[reason]}${detail ? ` – ${detail.slice(0, 80).replace(/[.\s]+$/, '')}` : ''}. Tap to approve or decline.`, dedupe: `leave-ask:${id}` },
       };
     }
 

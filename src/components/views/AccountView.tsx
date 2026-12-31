@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { appApi } from '@/lib/appApi';
 import { formatDate } from '@/lib/format';
+import { localDay } from '@/lib/region';
 
 /** The phone app's "Password & phones" and "Delete my account", for the Admin on the website. */
 export function AccountView() {
@@ -110,7 +111,7 @@ function DeleteCard() {
       <CardHeader title="Delete my account" />
       {sent ? (
         <>
-          <p className="mt-3 text-sm">Request sent on {formatDate(sent.slice(0, 10))}.</p>
+          <p className="mt-3 text-sm">Request sent on {formatDate(localDay(sent))}.</p>
           <p className="mt-1 text-[13px] text-ink-muted">We will email you to confirm first.</p>
         </>
       ) : (

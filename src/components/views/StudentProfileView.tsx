@@ -18,7 +18,7 @@ import { useTerms } from '@/lib/terms';
 import type { Student } from '@/lib/types';
 import { WhatsAppLogo } from '@/components/ui/WhatsAppLogo';
 import { StudentPhoto } from '@/components/students/StudentPhoto';
-import { isUS } from '@/lib/region';
+import { isUS, localDay } from '@/lib/region';
 import { LevelLadder, levelOf, useProgressData } from './ProgressView';
 
 export function StudentProfileView({ id }: { id: string }) {
@@ -126,7 +126,7 @@ export function StudentProfileView({ id }: { id: string }) {
               <span className={att.percent < center.attendanceAlertPercent ? 'text-danger' : ''}>{att.percent}%</span>
             )
           }
-          sub={lv ? (att?.held ? `${att.present} of ${att.held} classes` : undefined) : att?.held ? `${att.present} of ${att.held} classes · ${sum.attempted} exams` : `${sum.attempted} exams taken`}
+          sub={lv ? (att?.held ? `${att.present} of ${att.held} classes` : undefined) : att?.held ? `${att.present} of ${att.held} classes · ${sum.attempted === 1 ? '1 exam' : `${sum.attempted} exams`}` : `${sum.attempted === 1 ? '1 exam' : `${sum.attempted} exams`} taken`}
           href={`/attendance?batch=${student.batchId}`}
         />
       </div>
@@ -144,7 +144,7 @@ export function StudentProfileView({ id }: { id: string }) {
                 <ul className="mt-1 space-y-0.5 text-[13px] text-ink">
                   {lv.badges.map((b) => (
                     <li key={b.id}>
-                      {b.title} <span className="text-ink-muted">· {formatShortDate(b.at.slice(0, 10))}</span>
+                      {b.title} <span className="text-ink-muted">· {formatShortDate(localDay(b.at))}</span>
                     </li>
                   ))}
                 </ul>
@@ -195,7 +195,7 @@ export function StudentProfileView({ id }: { id: string }) {
                     <div key={g.id} className="flex items-center justify-between py-2.5 text-sm">
                       <span>
                         <span className="font-medium text-ink">{g.name}</span>
-                        <span className="ml-1.5 text-[12px] text-ink-muted">{rs.length} exams</span>
+                        <span className="ml-1.5 text-[12px] text-ink-muted">{rs.length === 1 ? '1 exam' : `${rs.length} exams`}</span>
                       </span>
                       <ScoreText value={avg} pass={center.passPercent} />
                     </div>
@@ -256,7 +256,7 @@ export function StudentProfileView({ id }: { id: string }) {
                         {c.channel === 'portal' ? 'Opened parent portal' : CHANNEL_LABEL[c.channel]}
                         {c.note ? <span className="text-ink-muted"> · {c.note}</span> : null}
                       </span>
-                      <span className="shrink-0 text-[12px] text-ink-muted">{formatDate(c.at.slice(0, 10), { year: false })}</span>
+                      <span className="shrink-0 text-[12px] text-ink-muted">{formatDate(localDay(c.at), { year: false })}</span>
                     </li>
                   ))}
                 </ul>

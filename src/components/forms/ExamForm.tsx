@@ -8,6 +8,7 @@ import { examHasMarks } from '@/lib/analytics';
 import Link from 'next/link';
 import { academicYearFor, addDays, todayISO } from '@/lib/format';
 import { useStore } from '@/lib/store';
+import { appApi, useIsSchool } from '@/lib/appApi';
 import { useTerms } from '@/lib/terms';
 import type { Exam } from '@/lib/types';
 
@@ -44,6 +45,10 @@ export function ExamForm({
   // null = picking from the list; a string = typing a new exam type.
   const [newType, setNewType] = useState<string | null>(null);
   const locked = !!exam && examHasMarks(exam.id, markIndex);
+  // Schools: which term the exam counts for. "test" = a class test (not in the term result).
+  const isSchool = useIsSchool();
+  const [schoolTerms, setSchoolTerms] = useState<string[]>([]);
+  const [counts, setCounts] = useState('test');
 
   function blank(): Draft {
     return {
@@ -78,8 +83,21 @@ export function ExamForm({
           }
         : blank(),
     );
+    setCounts('test');
+    if (!isSchool) return;
+    appApi<{ school: { terms: string[] } | null }>('/api/app/owner/school')
+      .then((r) => {
+        const t = r.school?.terms ?? [];
+        setSchoolTerms(t);
+        if (exam) {
+          appApi<{ meta: { term: string; kind: string } | null }>(`/api/app/owner/exams?examId=${encodeURIComponent(exam.id)}`)
+            .then((m) => setCounts(m.meta ? (m.meta.kind === 'term' ? `term:${m.meta.term}` : `test:${m.meta.term}`) : 'test'))
+            .catch(() => undefined);
+        } else if (t[0]) setCounts(`test:${t[0]}`);
+      })
+      .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, exam]);
+  }, [open, exam, isSchool]);
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((p) => ({ ...p, [k]: v }));
   const missing = [
@@ -131,6 +149,12 @@ export function ExamForm({
       syllabus: d.syllabus,
       instructions: d.instructions,
     });
+    if (isSchool && counts.includes(':')) {
+      const [kind, ...rest] = counts.split(':');
+      appApi('/api/app/owner/exams', { method: 'POST', body: { action: 'meta', examId: saved.id, term: rest.join(':'), kind } }).catch(() =>
+        toast('Couldn’t save the term. Open the exam and try again.'),
+      );
+    }
     toast(exam ? 'Exam updated' : `${saved.name} scheduled`);
     onSaved?.(saved);
     onClose();
@@ -219,6 +243,22 @@ export function ExamForm({
             ))}
           </select>
         </Field>
+        {isSchool && schoolTerms.length > 0 && (
+          <Field label="Counts for" className="col-span-2" hint="Term exams add up to the term result. Class tests don’t.">
+            <select className="select" value={counts} onChange={(e) => setCounts(e.target.value)}>
+              {schoolTerms.map((t) => (
+                <option key={`term:${t}`} value={`term:${t}`}>
+                  {t} exam
+                </option>
+              ))}
+              {schoolTerms.map((t) => (
+                <option key={`test:${t}`} value={`test:${t}`}>
+                  Class test · {t}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
         <Field label="Exam name" error={errors.name} className="col-span-2">
           <div className="flex gap-2">
             <input
@@ -261,7 +301,7 @@ export function ExamForm({
           />
         </Field>
         <div className="col-span-2">
-          <span className="label">Batches sitting this exam</span>
+          <span className="label">{isSchool ? 'Sections sitting this exam' : 'Batches sitting this exam'}</span>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -269,7 +309,7 @@ export function ExamForm({
               onClick={() => set('batchIds', [])}
               className={`pill border px-3 py-1 text-[13px] ${d.batchIds.length === 0 ? 'border-brand bg-brand text-white' : 'border-ink/15 text-ink-soft hover:border-ink/30'}`}
             >
-              All batches
+              {isSchool ? 'All sections' : 'All batches'}
             </button>
             {classBatches.map((b) => {
               const on = d.batchIds.includes(b.id);

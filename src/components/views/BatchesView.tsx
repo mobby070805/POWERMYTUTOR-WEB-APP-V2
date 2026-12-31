@@ -13,6 +13,7 @@ import { currencyLabel } from '@/lib/region';
 import { InfoTip } from '@/components/ui/InfoTip';
 import { pooledAttendance } from '@/lib/insights';
 import { useStore } from '@/lib/store';
+import { useAcademyMode } from '@/lib/appApi';
 import { LEVEL_SYSTEMS, useTerms, type Terms } from '@/lib/terms';
 import type { Batch, BatchMode, ClassLevel } from '@/lib/types';
 
@@ -20,6 +21,9 @@ export function BatchesView() {
   const { classes, batches, students, summaries, teacherById, subjectById, attendanceStats, center, deleteClass } = useStore();
   const t = useTerms();
   const toast = useToast();
+  // Karate, football…: no marks, so no averages or school words.
+  const academyMode = useAcademyMode();
+  const marks = !academyMode || academyMode.marks;
   const [classForm, setClassForm] = useState<{ open: boolean; cls: ClassLevel | null }>({ open: false, cls: null });
   const [batchForm, setBatchForm] = useState<{ open: boolean; batch: Batch | null; classId: string }>({ open: false, batch: null, classId: '' });
   const [removeClass, setRemoveClass] = useState<ClassLevel | null>(null);
@@ -79,7 +83,11 @@ export function BatchesView() {
           <EmptyState
             icon={Layers}
             title={`Start with your ${t.levels}`}
-            description={`A ${t.level} is the school level a student is in (e.g. ${t.Level} 8). Batches are the groups or time slots students attend within it. Not called “${t.level}” where you are? You can choose Grade, Year, Standard or your own word.`}
+            description={
+              marks
+                ? `A ${t.level} is the school level a student is in (e.g. ${t.Level} 8). Batches are the groups or time slots students attend within it. Not called “${t.level}” where you are? You can choose Grade, Year, Standard or your own word.`
+                : `Group your students first, e.g. Kids or Adults. Batches are the time slots inside each group. You can use your own word for it.`
+            }
             action={
               <button className="btn-primary btn-sm" onClick={() => setClassForm({ open: true, cls: null })}>
                 Add {t.levels}
@@ -101,7 +109,8 @@ export function BatchesView() {
                   <h2 className="font-display text-lg font-bold tracking-tight sm:text-xl">{cls.name}</h2>
                   <p className="text-[13px] text-ink-muted">
                     {cls.description ? `${cls.description} · ` : ''}
-                    {plural(clsStudents.length, 'student')} · {t.level} average {avg === null ? '—' : `${avg}%`}
+                    {plural(clsStudents.length, 'student')}
+                    {marks && ` · ${t.level} average ${avg === null ? '—' : `${avg}%`}`}
                   </p>
                 </div>
                 <div className="flex gap-1">
@@ -119,7 +128,7 @@ export function BatchesView() {
                 <div className="rounded-2xl border border-dashed border-ink/15 p-6 text-center text-sm text-ink-muted">
                   No batches yet.{' '}
                   <button className="font-semibold text-ink underline" onClick={() => setRemoveClass(cls)}>
-                    Remove class
+                    Remove {t.level}
                   </button>
                 </div>
               ) : (
@@ -207,7 +216,7 @@ export function BatchesView() {
                             <span className="num text-ink-muted">
                               <span className="font-semibold text-ink">{bStudents.length}</span>/{b.capacity} seats
                             </span>
-                            <ScoreText value={bAvg} pass={center.passPercent} className="text-[13px]" />
+                            {marks && <ScoreText value={bAvg} pass={center.passPercent} className="text-[13px]" />}
                           </div>
                           <ProgressBar value={bStudents.length} max={b.capacity} tone={bStudents.length >= b.capacity ? 'ink' : 'green'} />
                         </div>
@@ -488,7 +497,7 @@ function ClassForm({
               <input autoFocus className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={`e.g. ${cls ? cls.name : nameFor(8)}`} />
             </Field>
             <Field label="Short description (optional)">
-              <input className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. CBSE board prep, IGCSE, Olympiad track" />
+              <input className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Board exam prep, weekend group" />
             </Field>
           </>
         )}
@@ -657,7 +666,7 @@ function BatchForm({ open, batch, classId, onClose }: { open: boolean; batch: Ba
           className="col-span-2 sm:col-span-1"
           info={`A group of students inside a ${t.level} that meets together — usually named by time (Morning, Evening) or purpose (Weekend, Crash course, Batch B). Make as many as you need.`}
         >
-          <input autoFocus className="input" value={d.name} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Evening, JEE Crash, Batch B" />
+          <input autoFocus className="input" value={d.name} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Evening, Batch B" />
         </Field>
         <Field label={t.Level} className="col-span-2 sm:col-span-1">
           <select className="select" value={d.classId} onChange={(e) => set('classId', e.target.value)}>
@@ -763,7 +772,7 @@ function BatchForm({ open, batch, classId, onClose }: { open: boolean; batch: Ba
           <input className="input" type="date" value={d.startDate} onChange={(e) => set('startDate', e.target.value)} />
         </Field>
         <Field label="Notes" className="col-span-2">
-          <input className="input" value={d.notes} onChange={(e) => set('notes', e.target.value)} placeholder="e.g. Olympiad track, girls-only, English medium" />
+          <input className="input" value={d.notes} onChange={(e) => set('notes', e.target.value)} placeholder="e.g. Girls only, English medium" />
         </Field>
       </form>
     </Modal>

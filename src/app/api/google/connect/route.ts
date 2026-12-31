@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 /** Starts "Connect Google Calendar": sends the user to Google's consent screen. ?back=/path returns there afterwards. */
 export function GET(req: NextRequest) {
   const back = req.nextUrl.searchParams.get('back') ?? '/settings';
-  const safeBack = back.startsWith('/') && !back.startsWith('//') ? back : '/settings';
+  const safeBack = back.startsWith('/') && !back.startsWith('//') && !back.includes('\\') ? back : '/settings';
   if (!isGoogleConfigured()) {
     return NextResponse.redirect(new URL(`${safeBack}${safeBack.includes('?') ? '&' : '?'}google=not_configured`, siteOrigin(req)));
   }

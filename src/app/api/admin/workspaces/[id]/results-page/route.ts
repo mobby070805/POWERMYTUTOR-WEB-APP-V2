@@ -15,7 +15,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!sameOrigin(req)) return json({ error: 'Bad origin.' }, 403);
   const user = await getSession(req);
   if (!user) return json({ error: 'Sign in required.' }, 401);
-  if (!isAdmin(user.email)) return json({ error: 'Not allowed.' }, 403);
+  if (!user.emailVerified || !isAdmin(user.email)) return json({ error: 'Not allowed.' }, 403);
   const { id } = await params;
   const body = (await req.json().catch(() => ({}))) as { slug?: string; domain?: string };
   const slug = String(body.slug ?? '').trim().toLowerCase();

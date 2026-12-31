@@ -89,7 +89,7 @@ export function StudentsView() {
     <div>
       <PageHeader
         title="Students"
-        description={`${students.filter((s) => s.status === 'active').length} active across ${batches.length} batches`}
+        description={`${students.filter((s) => s.status === 'active').length} active across ${batches.length} batch${batches.length === 1 ? '' : 'es'}`}
         actions={
           <>
             <button className="btn-ghost btn-sm" onClick={exportCsv} disabled={!rows.length}>

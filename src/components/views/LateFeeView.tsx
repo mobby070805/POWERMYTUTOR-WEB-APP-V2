@@ -115,7 +115,7 @@ function Form({ data, reload }: { data: Data; reload: () => Promise<void> }) {
         <div className="card overflow-hidden">
           <div className="card-pad pb-2"><CardHeader title="Late fees added" /></div>
           {data.fees.length === 0 ? (
-            <EmptyState icon={Clock} title="No late fees yet" description="No late fees yet" />
+            <EmptyState icon={Clock} title="No late fees yet" />
           ) : (
             <div className="divide-y divide-cream-line">
               {data.fees.map((f) => (

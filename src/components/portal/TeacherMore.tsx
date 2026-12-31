@@ -21,7 +21,7 @@ export function TeacherMore() {
   const v = useTV();
   const classBatches = v.classBatches;
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       <div>
         <Section title="My classes">
           <ListCard>
@@ -110,7 +110,7 @@ export function TeacherClassNotices() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <form className="card card-pad h-fit space-y-3" onSubmit={post}>
           <Field label="Class"><select className="select" value={batchId} onChange={(e) => setBatchId(e.target.value)}>{v.classBatches.map((b) => <option key={b.id} value={b.id}>{v.batchLabel(b)}</option>)}</select></Field>
-          <Field label="Title"><input className="input" maxLength={120} placeholder="e.g. Bring your kit on Friday" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+          <Field label="Title"><input className="input" maxLength={120} placeholder="e.g. No class on Friday" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
           <Field label="Message (optional)"><textarea className="input min-h-[90px]" maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
           {att.picker}
           {err && <p className="text-sm text-danger">{err}</p>}
@@ -255,7 +255,7 @@ export function TeacherLeave() {
       </div>
       {tab === 'students' ? (
         <div className="space-y-2">
-          {students.length === 0 ? <div className="card"><EmptyState icon={CalendarX2} title="No leave requests" description="No leave requests" /></div> : students.map((l) => (
+          {students.length === 0 ? <div className="card"><EmptyState icon={CalendarX2} title="No leave requests" /></div> : students.map((l) => (
             <div key={l.id} className="card card-pad">
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1"><div className="text-sm font-semibold">{l.name} <span className="font-normal text-ink-muted">· {l.batch}</span></div><div className="text-[13px] text-ink-muted">{range(l)} · {[REASONS.find((r) => r.key === l.reason)?.label ?? l.reason, l.detail].filter(Boolean).join(' · ')}</div></div>

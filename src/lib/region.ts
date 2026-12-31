@@ -28,6 +28,14 @@ export function setRegion(r: Region | null | undefined) {
 }
 export const region = () => R;
 
+/** A school's own grade bands (A 90+, B 75+…), so the Admin website grades like the report card. Null for other academies. */
+export type SchoolBands = { A: number; B: number; C: number; D: number };
+let SB: SchoolBands | null = null;
+export function setSchoolBands(b: SchoolBands | null | undefined) {
+  SB = b ?? null;
+}
+export const schoolBands = () => SB;
+
 // ── Money ─────────────────────────────────────────────────────────────────────────────
 
 function grouped(v: number, decimals: number) {
@@ -35,7 +43,9 @@ function grouped(v: number, decimals: number) {
 }
 
 /** "₹1,200" / "AED 1,200" / "£1,200.50": whole amounts without decimals. */
-export function formatMoney(n: number) {
+export function formatMoney(n: number): string {
+  // A loss shows as -₹22,500, not ₹-22,500.
+  if (Number(n) < 0) return `-${formatMoney(-Number(n))}`;
   // India: exactly as before (whole rupees).
   if (R.india && R.symbol === '₹') return `₹${Math.round(Number(n || 0)).toLocaleString('en-IN')}`;
   const f = 10 ** R.decimals;
@@ -44,7 +54,8 @@ export function formatMoney(n: number) {
 }
 
 /** Always with decimals, for invoices and receipts: "₹1,200.00". */
-export function formatMoneyExact(n: number) {
+export function formatMoneyExact(n: number): string {
+  if (Number(n) < 0) return `-${formatMoneyExact(-Number(n))}`;
   const f = 10 ** R.decimals;
   return `${R.symbol}${grouped(Math.round(Number(n || 0) * f) / f, R.decimals)}`;
 }
@@ -61,7 +72,11 @@ export function localNow() {
 }
 
 /** The institute's date of a moment (ISO time) → 'YYYY-MM-DD'. */
-export const localDay = (iso: string) => new Date(new Date(iso).getTime() + R.offsetMin * 60_000).toISOString().slice(0, 10);
+export const localDay = (iso: string) => {
+  // A plain day ('2026-12-31') is already a day; a bad value stays as it was.
+  const t = new Date(iso).getTime();
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso) || !Number.isFinite(t) ? iso.slice(0, 10) : new Date(t + R.offsetMin * 60_000).toISOString().slice(0, 10);
+};
 
 /** The institute's clock time of a moment → '9:05 AM'. */
 export function localClock(iso: string) {

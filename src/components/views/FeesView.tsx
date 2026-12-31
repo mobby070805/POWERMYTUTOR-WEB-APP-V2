@@ -15,6 +15,8 @@ import { useTerms } from '@/lib/terms';
 import type { Invoice, PaymentMethod } from '@/lib/types';
 import { SendWhatsAppModal } from '@/components/messaging/SendWhatsAppModal';
 import { WhatsAppLogo } from '@/components/ui/WhatsAppLogo';
+import { localDay } from '@/lib/region';
+import { useIsSchool } from '@/lib/appApi';
 
 type Filter = 'all' | 'unpaid' | 'overdue' | 'paid';
 
@@ -30,6 +32,7 @@ export function FeesView() {
   const params = useSearchParams();
   const toast = useToast();
   const terms = useTerms();
+  const isSchool = useIsSchool();
   const { center, invoices, students, batches, studentById, batchById, classNames, createInvoices, markInvoiceSent, markInvoiceUnpaid, voidInvoice, logContact } =
     useStore();
   const today = todayISO();
@@ -93,6 +96,15 @@ export function FeesView() {
 
   return (
     <div>
+      {isSchool && (
+        <p className="mb-4 rounded-2xl bg-cream-soft p-3.5 text-[13px] text-ink-soft">
+          Term fees are in{' '}
+          <Link href="/school-fees" className="font-semibold text-brand underline">
+            School fees
+          </Link>
+          . This page is for monthly fees only.
+        </p>
+      )}
       <PageHeader
         title="Fees"
         description={
@@ -260,7 +272,7 @@ export function FeesView() {
                             {st === 'paid' && inv.paidOn && <span className="ml-1.5 hidden text-[12px] text-ink-muted xl:inline">{formatShortDate(inv.paidOn)}</span>}
                           </td>
                           <td className="hidden whitespace-nowrap text-[12px] text-ink-muted lg:table-cell">
-                            {inv.sentAt ? `${formatShortDate(inv.sentAt.slice(0, 10))} · ${(inv.sentVia ?? []).map((v) => (v === 'whatsapp' ? 'WhatsApp' : 'Email')).join(', ')}` : 'Not sent'}
+                            {inv.sentAt ? `${formatShortDate(localDay(inv.sentAt))} · ${(inv.sentVia ?? []).map((v) => (v === 'whatsapp' ? 'WhatsApp' : 'Email')).join(', ')}` : 'Not sent'}
                           </td>
                           <td>
                             <div className="flex items-center justify-end gap-1">

@@ -11,6 +11,7 @@ import { PRICE_PAISE, formatPaise, messagingOf } from '@/lib/messaging';
 import { formatDate, plural, todayISO } from '@/lib/format';
 import { useStore } from '@/lib/store';
 import { useWhatsAppStatus } from '@/lib/whatsapp/client';
+import { localDay } from '@/lib/region';
 
 const DEV = process.env.NODE_ENV !== 'production';
 
@@ -118,7 +119,7 @@ export function WhatsAppSettings() {
         <label className="flex items-start gap-3 rounded-2xl border border-ink/10 p-3.5">
           <input
             type="checkbox"
-            className="mt-0.5 h-4 w-4 accent-[#1C1917]"
+            className="mt-0.5 h-4 w-4 accent-brand"
             checked={m.autoSendInvoices}
             onChange={(e) => {
               saveMessaging({ autoSendInvoices: e.target.checked });
@@ -203,7 +204,7 @@ export function WhatsAppSettings() {
                 <li key={x.id} className="flex items-center justify-between gap-3 px-3 py-2 text-[13px]">
                   <span className="min-w-0 truncate">
                     <span className="font-medium text-ink">{s?.name ?? 'Student'}</span>
-                    <span className="text-ink-muted"> · {x.kind === 'invoice' ? 'Invoice' : 'Reminder'} · {formatDate(x.at.slice(0, 10), { year: false })}</span>
+                    <span className="text-ink-muted"> · {x.kind === 'invoice' ? 'Invoice' : 'Reminder'} · {formatDate(localDay(x.at), { year: false })}</span>
                   </span>
                   <span className={`shrink-0 text-[12px] font-medium ${x.status === 'failed' ? 'text-danger' : 'text-green'}`} title={x.error}>
                     {x.status === 'failed' ? 'Failed' : `Sent · ${formatPaise(x.costPaise)}`}

@@ -7,7 +7,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 import { appApi, useOwnerData } from '@/lib/appApi';
 import { type Inst, invoiceHtml, printHtml, receiptHtml } from '@/lib/docs';
-import { addDays, formatDate } from '@/lib/format';
+import { addDays, formatDate, plural } from '@/lib/format';
 import { currencyLabel, formatMoney } from '@/lib/region';
 
 type Item = { label: string; amount: number };
@@ -102,7 +102,7 @@ actions={<button className="btn-primary btn-sm" onClick={() => setCreating(true)
         ))}
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard label={`Billed · ${t}`} value={formatMoney(billed)} sub={`${bills.length} bills`} />
+        <StatCard label={`Billed · ${t}`} value={formatMoney(billed)} sub={plural(bills.length, 'bill')} />
         <StatCard label="Collected" value={formatMoney(collected)} sub={billed ? `${Math.round((collected / billed) * 100)}%` : ''} />
         <StatCard label="Balance" value={formatMoney(round(billed - collected))} sub={`${unpaid.length} unpaid`} />
       </div>
@@ -245,7 +245,7 @@ function CreateModal({ terms, initialTerm, classes, totalOf, today, onClose, onD
         setPreview(r.preview);
       } else {
         const r = await appApi<{ created: number; total: number }>('/api/app/owner/school-fees', { body: { action: 'create', term, classIds: picked, dueOn } });
-        await onDone(`${r.created} bills created · ${formatMoney(r.total)} for ${term}`);
+        await onDone(`${plural(r.created, 'bill')} created · ${formatMoney(r.total)} for ${term}`);
       }
     } catch (e) {
       setError((e as Error).message);
@@ -258,7 +258,7 @@ function CreateModal({ terms, initialTerm, classes, totalOf, today, onClose, onD
       open
       onClose={onClose}
       title="Create term fees"
-footer={<><button className="btn-ghost btn-sm" onClick={onClose}>Cancel</button>{preview ? <button className="btn-primary btn-sm" onClick={() => go(false)} disabled={busy || !preview.bills}>{preview.bills ? `Create ${preview.bills} bills` : 'Nothing to create'}</button> : <button className="btn-primary btn-sm" onClick={() => go(true)} disabled={busy || !term}>Check</button>}</>}
+footer={<><button className="btn-ghost btn-sm" onClick={onClose}>Cancel</button>{preview ? <button className="btn-primary btn-sm" onClick={() => go(false)} disabled={busy || !preview.bills}>{preview.bills ? `Create ${plural(preview.bills, 'bill')}` : 'Nothing to create'}</button> : <button className="btn-primary btn-sm" onClick={() => go(true)} disabled={busy || !term}>Check</button>}</>}
     >
       <div className="space-y-4">
         <Field label="Term">
@@ -282,7 +282,7 @@ footer={<><button className="btn-ghost btn-sm" onClick={onClose}>Cancel</button>
         </div>
         {preview && (
           <div className="rounded-2xl border border-ink/10 bg-cream-soft p-3 text-sm">
-            <div className="font-display text-lg font-bold">{preview.bills} bills · {formatMoney(preview.total)}</div>
+            <div className="font-display text-lg font-bold">{plural(preview.bills, 'bill')} · {formatMoney(preview.total)}</div>
             <div className="text-[13px] text-ink-muted">
               {[
                 preview.emptyClasses?.length ? `No students yet in ${preview.emptyClasses.join(', ')}` : '',

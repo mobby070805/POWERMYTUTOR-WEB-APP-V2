@@ -308,7 +308,7 @@ export function AttendanceView() {
           <section className="card card-pad">
             <CardHeader title="Low attendance" sub={`Below ${center.attendanceAlertPercent}% this year`} />
             <ul className="mt-3 divide-y divide-ink/[0.06]">
-              {low.length === 0 && <li className="py-4 text-center text-sm text-ink-muted">Everyone is above the line.</li>}
+              {low.length === 0 && <li className="py-4 text-center text-sm text-ink-muted">{active.some((s) => (attendanceStats.get(s.id)?.held ?? 0) >= 5) ? 'Everyone is above the line.' : 'Shows after 5 classes are marked.'}</li>}
               {low.slice(0, 8).map(({ s, a }) => (
                 <li key={s.id}>
                   <Link href={`/students/${s.id}`} className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-cream-soft">

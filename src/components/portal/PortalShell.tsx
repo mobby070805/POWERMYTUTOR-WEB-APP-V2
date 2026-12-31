@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import { LogOut } from 'lucide-react';
 import { AppLogo } from '@/components/ui/AppLogo';
 import { portalSignOut } from '@/lib/portalApi';
@@ -12,6 +13,11 @@ export interface PortalTab { href: string; label: string; icon: React.ComponentT
 export function PortalShell({ institute, who, tabs, extra, children }: { institute: string; who: string; tabs: PortalTab[]; extra?: React.ReactNode; children: React.ReactNode }) {
   const path = usePathname() ?? '';
   const root = tabs[0]?.href ?? '/';
+  const nav = useRef<HTMLElement>(null);
+  // On a phone the tabs scroll sideways: keep the open one in view.
+  useEffect(() => {
+    nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [path]);
   return (
     <div className="min-h-screen bg-cream-soft">
       <header className="sticky top-0 z-20 border-b border-cream-line bg-white/90 backdrop-blur">
@@ -26,12 +32,12 @@ export function PortalShell({ institute, who, tabs, extra, children }: { institu
             <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Sign out</span>
           </button>
         </div>
-        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 pb-2 sm:px-5">
+        <nav ref={nav} className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-3 pb-2 sm:px-5">
           {tabs.map((t) => {
             const on = t.href === root ? path === root : path === t.href || path.startsWith(`${t.href}/`);
             const Icon = t.icon;
             return (
-              <Link key={t.href} href={t.href} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${on ? 'bg-brand text-white' : 'text-ink-muted hover:bg-cream-soft hover:text-ink'}`}>
+              <Link key={t.href} href={t.href} aria-current={on ? 'page' : undefined} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${on ? 'bg-brand text-white' : 'text-ink-muted hover:bg-cream-soft hover:text-ink'}`}>
                 <Icon className="h-4 w-4" /> {t.label}
               </Link>
             );

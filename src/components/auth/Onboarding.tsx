@@ -1,15 +1,15 @@
 'use client';
 
-import { Check, Loader2, Plus, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, Loader2, Pencil, Plus, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Field } from '@/components/ui/primitives';
 import { uid } from '@/lib/format';
 import { createEmptyCenter } from '@/lib/seed';
 import { diffData, type ServerData } from '@/lib/sync';
 import { LEVEL_SYSTEMS } from '@/lib/terms';
-import { GROUPS, wordsFor, type ActivityKey } from '@/lib/activities';
+import { GROUPS, ICON, LABEL, wordsFor, type ActivityKey } from '@/lib/activities';
 import type { ClassLevel, Subject } from '@/lib/types';
-import { AuthShell, SubmitButton } from './AuthShell';
+import { AuthShell } from './AuthShell';
 
 const COMMON_SUBJECTS = ['Mathematics', 'Science', 'English', 'Physics', 'Chemistry', 'Biology', 'Social Science', 'Computer Science', 'Accountancy', 'Hindi'];
 // United States: the usual K-12 subjects.
@@ -18,9 +18,22 @@ const US_SUBJECTS = ['Math', 'English Language Arts', 'Reading', 'Writing', 'Sci
 const chip = (on: boolean) =>
   `pill border px-3 py-1.5 text-[13px] ${on ? 'border-brand bg-brand text-white' : 'border-ink/15 bg-white text-ink-soft hover:border-ink/30'}`;
 
+type StepKey = 'academy' | 'teach' | 'classes' | 'subjects' | 'done';
+
+const HEAD: Record<StepKey, { title: string; accent: string; sub: string }> = {
+  academy: { title: 'Let’s set up your', accent: 'center', sub: 'About two minutes. You can change all of this later in Settings.' },
+  teach: { title: 'What do you', accent: 'teach?', sub: 'Tick one or more. The app uses the right words for you.' },
+  classes: { title: 'Your', accent: 'classes', sub: 'Which classes do you teach?' },
+  subjects: { title: 'Your', accent: 'subjects', sub: 'Pick the subjects you teach. Add any that are missing.' },
+  done: { title: 'You’re all', accent: 'set', sub: 'Check your details, then create your center.' },
+};
+
+const STEP_NAME: Record<StepKey, string> = { academy: 'Your center', teach: 'What you teach', classes: 'Classes', subjects: 'Subjects', done: 'Finish' };
+
 /**
- * First-run setup for a brand-new account: the center's details, how it names its classes, which
- * classes and subjects it teaches. Everything else starts empty.
+ * First-run setup for a brand-new account, one short step at a time: the center's details, what it
+ * teaches, then (only for academies that use marks) its classes and subjects, and a last check.
+ * Everything else starts empty.
  */
 export function Onboarding() {
   const [ready, setReady] = useState(false);
@@ -44,6 +57,12 @@ export function Onboarding() {
   const isSchool = picked.has('school');
   // A school gets its classes, sections and subjects from School setup, not from here.
   const usesMarks = !isSchool && [...picked].some((k) => wordsFor(k).marks);
+  // Until they pick, show the longer path; activity-only academies then drop to three steps.
+  const steps: StepKey[] = usesMarks || picked.size === 0 ? ['academy', 'teach', 'classes', 'subjects', 'done'] : ['academy', 'teach', 'done'];
+  const [stepKey, setStepKey] = useState<StepKey>('academy');
+  const index = Math.max(0, steps.indexOf(stepKey));
+  const top = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     fetch('/api/app/countries').then((r) => r.json()).then((r: { countries: typeof countries }) => setCountries(r.countries)).catch(() => undefined);
   }, []);
@@ -65,18 +84,55 @@ export function Onboarding() {
       .catch(() => setReady(true));
   }, []);
 
+  // A message goes away as soon as they change what it was about.
+  useEffect(() => setError(''), [center, phone, other]);
+
   const levels = useMemo(() => {
     const out: number[] = [];
     for (let n = Math.min(from, to); n <= Math.max(from, to); n++) out.push(n);
     return out;
   }, [from, to]);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!center.trim()) return setError('Enter your center’s name.');
-    if (phone && phone.replace(/\D/g, '').length < 7) return setError('Check the phone number.');
-    if (picked.size === 0) return setError('Tick what your academy teaches.');
-    if (picked.has('other') && !other.trim()) return setError('Type what you teach under “Other”.');
+  /** What is wrong with a step, if anything. */
+  function problem(k: StepKey): string {
+    if (k === 'academy') {
+      if (!center.trim()) return 'Enter your center’s name.';
+      if (phone && phone.replace(/\D/g, '').length < 7) return 'Check the phone number.';
+    }
+    if (k === 'teach') {
+      if (picked.size === 0) return 'Tick what your academy teaches.';
+      if (picked.has('other') && !other.trim()) return 'Type what you teach under “Other”.';
+    }
+    return '';
+  }
+
+  function go(k: StepKey) {
+    setError('');
+    setStepKey(k);
+    top.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  function next() {
+    const p = problem(stepKey);
+    if (p) return setError(p);
+    const n = steps[index + 1];
+    if (n) go(n);
+  }
+
+  function addCustom() {
+    const v = custom.trim();
+    if (v && !subjects.includes(v)) setSubjects((l) => [...l, v]);
+    setCustom('');
+  }
+
+  async function submit() {
+    for (const k of steps) {
+      const p = problem(k);
+      if (p) {
+        go(k);
+        return setError(p);
+      }
+    }
     setError('');
     setBusy(true);
 
@@ -127,173 +183,231 @@ export function Onboarding() {
     );
   }
 
-  return (
-    <AuthShell title="Set up your" accent="center" sub="Two minutes. You can change all of this later in Settings." wide>
-      <form onSubmit={submit} className="space-y-6" noValidate>
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Center name" className="sm:col-span-2">
-            <input autoFocus className="input" value={center} onChange={(e) => setCenter(e.target.value)} placeholder="e.g. Bright Minds Tuition" />
-          </Field>
-          <Field label="City">
-            <input className="input" value={city} onChange={(e) => setCity(e.target.value)} placeholder="e.g. Chennai" />
-          </Field>
-          <Field label="Center phone" hint="Printed on invoices and report cards">
-            <input className="input" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98xxx xxxxx" />
-          </Field>
-        </section>
+  const head = HEAD[stepKey];
+  const last = stepKey === 'done';
+  const subjectList = country === 'US' ? US_SUBJECTS : COMMON_SUBJECTS;
+  const teaches = [...picked].map((k) => (k === 'other' && other.trim() ? other.trim() : LABEL[k]));
+  // The word the app will use to track progress, e.g. Belts for karate, Levels for football.
+  const progressWords = [...new Set([...picked].filter((k) => !wordsFor(k).marks).map((k) => wordsFor(k).progress))];
 
-        {countries.length > 0 && (
-          <Field label="Country" hint="Sets your currency, time zone and phone format">
-            <select
-              className="select"
-              value={country}
-              onChange={(e) => {
-                const c = e.target.value;
-                // US: "Grade 1–12" and the usual US subjects; back to India's defaults otherwise.
-                if ((c === 'US') !== (country === 'US')) {
-                  setSystemId(c === 'US' ? 'grade' : LEVEL_SYSTEMS[0].id);
-                  setSubjects(c === 'US' ? ['Math', 'English Language Arts'] : ['Mathematics', 'Science']);
-                }
-                setCountry(c);
-              }}
-            >
-              {countries.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </Field>
+  return (
+    <AuthShell title={head.title} accent={head.accent} sub={head.sub} wide>
+      <div ref={top} className="scroll-mt-6" />
+      {/* Progress */}
+      <div className="mb-6">
+        <div className="mb-2 flex items-center justify-between text-[12px] font-medium">
+          <span className="text-brand">
+            Step {index + 1} of {steps.length}
+          </span>
+          <span className="text-ink-muted">{STEP_NAME[stepKey]}</span>
+        </div>
+        <div className="flex gap-1.5" aria-hidden>
+          {steps.map((k, i) => (
+            <span key={k} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i <= index ? 'bg-brand' : 'bg-ink/10'}`} />
+          ))}
+        </div>
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (last) void submit();
+          else next();
+        }}
+        className="space-y-6"
+        noValidate
+      >
+        {stepKey === 'academy' && (
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Center name" className="sm:col-span-2">
+              <input autoFocus className="input" value={center} onChange={(e) => setCenter(e.target.value)} placeholder="e.g. Bright Minds Tuition" />
+            </Field>
+            <Field label="City">
+              <input className="input" value={city} onChange={(e) => setCity(e.target.value)} placeholder="e.g. Chennai" />
+            </Field>
+            <Field label="Center phone" hint="Printed on invoices and report cards">
+              <input className="input" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98xxx xxxxx" />
+            </Field>
+            {countries.length > 0 && (
+              <Field label="Country" hint="Sets your currency, time zone and phone format" className="sm:col-span-2">
+                <select
+                  className="select"
+                  value={country}
+                  onChange={(e) => {
+                    const c = e.target.value;
+                    // US: "Grade 1–12" and the usual US subjects; back to India's defaults otherwise.
+                    if ((c === 'US') !== (country === 'US')) {
+                      setSystemId(c === 'US' ? 'grade' : LEVEL_SYSTEMS[0].id);
+                      setSubjects(c === 'US' ? ['Math', 'English Language Arts'] : ['Mathematics', 'Science']);
+                    }
+                    setCountry(c);
+                  }}
+                >
+                  {countries.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+          </section>
         )}
 
-        <section>
-          <span className="label">What does your academy teach?</span>
-          <p className="mb-2 text-[13px] text-ink-muted">Tick one or more. The app uses the right words for you: belts for karate, levels for football, marks for tuition.</p>
-          {GROUPS.map((g) => (
-            <div key={g.title} className="mb-2">
-              <span className="text-[12px] font-medium text-ink-muted">{g.title}</span>
-              <div className="mt-1 flex flex-wrap gap-1.5">
-                {g.items
-                  .map((i) => {
+        {stepKey === 'teach' && (
+          <section>
+            {GROUPS.map((g) => (
+              <div key={g.title} className="mb-4 last:mb-0">
+                <span className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">{g.title}</span>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {g.items.map((i) => {
                     const on = picked.has(i.key);
+                    const Icon = ICON[i.key];
                     return (
                       <button
                         key={i.key}
                         type="button"
                         aria-pressed={on}
-                        className={chip(on)}
-                        onClick={() =>
+                        className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition ${
+                          on ? 'border-brand bg-brand text-white' : 'border-ink/10 bg-white text-ink-soft hover:border-brand/40 hover:text-ink'
+                        }`}
+                        onClick={() => {
+                          setError('');
                           setPicked((p) => {
                             // A school is on its own; any other pick takes "School" off.
                             const n = new Set(i.key === 'school' || p.has('school') ? [] : p);
                             if (on) n.delete(i.key);
                             else n.add(i.key);
                             return n;
-                          })
-                        }
+                          });
+                        }}
                       >
-                        {on && <Check className="h-3 w-3" strokeWidth={2.6} />}
+                        {on ? <Check className="h-4 w-4" strokeWidth={2.6} /> : <Icon className="h-4 w-4 text-brand" />}
                         {i.label}
                       </button>
                     );
                   })}
+                </div>
               </div>
+            ))}
+            {picked.has('other') && <input autoFocus className="input mt-3" value={other} onChange={(e) => setOther(e.target.value)} placeholder="What do you teach? e.g. Robotics" />}
+            {isSchool && <p className="mt-3 text-[13px] text-ink-muted">After this you’ll set up your grades or classes, sections, subjects and sports.</p>}
+          </section>
+        )}
+
+        {stepKey === 'classes' && (
+          <section>
+            <span className="label">How do you name classes?</span>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {LEVEL_SYSTEMS.map((s) => {
+                const on = s.id === systemId;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      setSystemId(s.id);
+                      setTo((t) => Math.min(t, s.max));
+                      setFrom((f) => Math.min(f, s.max));
+                    }}
+                    className={`rounded-2xl border p-3 text-left transition ${on ? 'border-brand bg-brand text-white' : 'border-ink/10 bg-white hover:border-ink/30'}`}
+                  >
+                    <span className="block text-sm font-semibold">{s.nameFor(8)}</span>
+                    <span className={`mt-0.5 block text-[11px] leading-snug ${on ? 'text-white/70' : 'text-ink-muted'}`}>{s.where}</span>
+                  </button>
+                );
+              })}
             </div>
-          ))}
-          {picked.has('other') && <input className="input mt-2" value={other} onChange={(e) => setOther(e.target.value)} placeholder="What do you teach? e.g. Robotics" />}
-          {isSchool && <p className="mt-2 text-[12px] text-ink-muted">Next you’ll set up your grades or classes, sections, subjects and sports.</p>}
-        </section>
+            <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-ink-soft">We teach</span>
+              <select className="select w-auto py-1.5" value={from} onChange={(e) => setFrom(Number(e.target.value))} aria-label="From">
+                {Array.from({ length: system.max }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {system.nameFor(n)}
+                  </option>
+                ))}
+              </select>
+              <span className="text-ink-soft">to</span>
+              <select className="select w-auto py-1.5" value={to} onChange={(e) => setTo(Number(e.target.value))} aria-label="To">
+                {Array.from({ length: system.max }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {system.nameFor(n)}
+                  </option>
+                ))}
+              </select>
+              <span className="text-[13px] text-ink-muted">
+                · {levels.length} {levels.length === 1 ? system.label.toLowerCase() : system.plural.toLowerCase()}
+              </span>
+            </div>
+          </section>
+        )}
 
-        {usesMarks && (
-        <>
-        <section>
-          <span className="label">How do you name classes?</span>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {LEVEL_SYSTEMS.map((s) => {
-              const on = s.id === systemId;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => {
-                    setSystemId(s.id);
-                    setTo((t) => Math.min(t, s.max));
-                    setFrom((f) => Math.min(f, s.max));
-                  }}
-                  className={`rounded-2xl border p-3 text-left transition ${on ? 'border-brand bg-brand text-white' : 'border-ink/10 bg-white hover:border-ink/30'}`}
-                >
-                  <span className="block text-sm font-semibold">{s.nameFor(8)}</span>
-                  <span className={`mt-0.5 block text-[11px] leading-snug ${on ? 'text-white/70' : 'text-ink-muted'}`}>{s.where}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-ink-soft">We teach</span>
-            <select className="select w-auto py-1.5" value={from} onChange={(e) => setFrom(Number(e.target.value))} aria-label="From">
-              {Array.from({ length: system.max }, (_, i) => i + 1).map((n) => (
-                <option key={n} value={n}>
-                  {system.nameFor(n)}
-                </option>
-              ))}
-            </select>
-            <span className="text-ink-soft">to</span>
-            <select className="select w-auto py-1.5" value={to} onChange={(e) => setTo(Number(e.target.value))} aria-label="To">
-              {Array.from({ length: system.max }, (_, i) => i + 1).map((n) => (
-                <option key={n} value={n}>
-                  {system.nameFor(n)}
-                </option>
-              ))}
-            </select>
-            <span className="text-[13px] text-ink-muted">
-              · {levels.length} {levels.length === 1 ? system.label.toLowerCase() : system.plural.toLowerCase()}
-            </span>
-          </div>
-        </section>
+        {stepKey === 'subjects' && (
+          <section>
+            <div className="flex flex-wrap gap-1.5">
+              {[...subjectList, ...subjects.filter((s) => !subjectList.includes(s))].map((s) => {
+                const on = subjects.includes(s);
+                return (
+                  <button key={s} type="button" aria-pressed={on} className={chip(on)} onClick={() => setSubjects((l) => (on ? l.filter((x) => x !== s) : [...l, s]))}>
+                    {on && <Check className="h-3 w-3" strokeWidth={2.6} />}
+                    {s}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3 flex gap-2">
+              <input
+                className="input h-9 py-1 text-[13px]"
+                value={custom}
+                onChange={(e) => setCustom(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return;
+                  e.preventDefault();
+                  addCustom();
+                }}
+                placeholder="Another subject, e.g. Abacus"
+              />
+              <button type="button" className="btn-ghost btn-sm" onClick={addCustom}>
+                <Plus className="h-4 w-4" strokeWidth={2} />
+                Add
+              </button>
+            </div>
+          </section>
+        )}
 
-        <section>
-          <span className="label">Subjects you teach</span>
-          <div className="flex flex-wrap gap-1.5">
-            {[...(country === 'US' ? US_SUBJECTS : COMMON_SUBJECTS), ...subjects.filter((s) => !(country === 'US' ? US_SUBJECTS : COMMON_SUBJECTS).includes(s))].map((s) => {
-              const on = subjects.includes(s);
-              return (
-                <button key={s} type="button" aria-pressed={on} className={chip(on)} onClick={() => setSubjects((l) => (on ? l.filter((x) => x !== s) : [...l, s]))}>
-                  {on && <Check className="h-3 w-3" strokeWidth={2.6} />}
-                  {s}
-                </button>
-              );
-            })}
-          </div>
-          <div className="mt-2 flex gap-2">
-            <input
-              className="input h-9 py-1 text-[13px]"
-              value={custom}
-              onChange={(e) => setCustom(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== 'Enter') return;
-                e.preventDefault();
-                const v = custom.trim();
-                if (v && !subjects.includes(v)) setSubjects((l) => [...l, v]);
-                setCustom('');
-              }}
-              placeholder="Another subject, e.g. Abacus"
-            />
-            <button
-              type="button"
-              className="btn-ghost btn-sm"
-              onClick={() => {
-                const v = custom.trim();
-                if (v && !subjects.includes(v)) setSubjects((l) => [...l, v]);
-                setCustom('');
-              }}
-            >
-              <Plus className="h-4 w-4" strokeWidth={2} />
-              Add
-            </button>
-          </div>
-        </section>
-        </>
+        {stepKey === 'done' && (
+          <section className="divide-y divide-ink/[0.07] rounded-2xl border border-ink/10">
+            <Row label="Center" onEdit={() => go('academy')}>
+              <span className="font-semibold">{center.trim()}</span>
+              {(city.trim() || countries.find((x) => x.code === country)) && (
+                <span className="block text-[13px] text-ink-muted">
+                  {[city.trim(), countries.find((x) => x.code === country)?.name].filter(Boolean).join(', ')}
+                  {phone.trim() && ` · ${phone.trim()}`}
+                </span>
+              )}
+            </Row>
+            <Row label="Teaches" onEdit={() => go('teach')}>
+              {teaches.join(', ')}
+              {progressWords.length > 0 && <span className="block text-[13px] text-ink-muted">Progress tracked as {progressWords.join(' and ').toLowerCase()}</span>}
+            </Row>
+            {usesMarks && (
+              <Row label={system.plural} onEdit={() => go('classes')}>
+                {levels.length === 1 ? system.nameFor(levels[0]) : `${system.nameFor(levels[0])} to ${system.nameFor(levels[levels.length - 1])}`}
+                <span className="text-ink-muted"> · {levels.length}</span>
+              </Row>
+            )}
+            {usesMarks && (
+              <Row label="Subjects" onEdit={() => go('subjects')}>
+                {subjects.length ? subjects.join(', ') : <span className="text-ink-muted">None yet, add them later</span>}
+              </Row>
+            )}
+            {isSchool && (
+              <Row label="Next">
+                <span className="text-ink-muted">Grades, sections, subjects and sports</span>
+              </Row>
+            )}
+          </section>
         )}
 
         {error && (
@@ -302,8 +416,36 @@ export function Onboarding() {
             {error}
           </p>
         )}
-        <SubmitButton busy={busy}>Create my center</SubmitButton>
+
+        <div className="flex items-center gap-3 pt-1">
+          {index > 0 && (
+            <button type="button" className="btn-ghost py-2.5" onClick={() => go(steps[index - 1])} disabled={busy}>
+              <ArrowLeft className="h-4 w-4" strokeWidth={2} />
+              Back
+            </button>
+          )}
+          <button type="submit" className="btn-primary ml-auto flex-1 py-2.5 sm:flex-none sm:px-8" disabled={busy}>
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+            {last ? 'Create my center' : 'Next'}
+            {!last && <ArrowRight className="h-4 w-4" strokeWidth={2} />}
+          </button>
+        </div>
       </form>
     </AuthShell>
+  );
+}
+
+function Row({ label, onEdit, children }: { label: string; onEdit?: () => void; children: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-3 px-4 py-3.5">
+      <span className="w-24 shrink-0 pt-0.5 text-[12px] font-medium text-ink-muted">{label}</span>
+      <div className="min-w-0 flex-1 text-sm text-ink">{children}</div>
+      {onEdit && (
+        <button type="button" onClick={onEdit} className="flex shrink-0 items-center gap-1 text-[12px] font-medium text-brand hover:underline">
+          <Pencil className="h-3 w-3" strokeWidth={2} />
+          Edit
+        </button>
+      )}
+    </div>
   );
 }

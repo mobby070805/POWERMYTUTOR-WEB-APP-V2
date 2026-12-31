@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   if (!user) return json({ error: 'Sign in required.' }, 401);
   const billing = await billingFor(user);
   return json({
-    user: { id: user.id, email: user.email, name: user.name, role: user.role, admin: isAdmin(user.email), emailVerified: user.emailVerified },
+    user: { id: user.id, email: user.email, name: user.name, role: user.role, admin: user.emailVerified && isAdmin(user.email), emailVerified: user.emailVerified },
     workspaceId: user.workspaceId,
     gate: gateFor(user, billing),
     next: await nextPath(user),

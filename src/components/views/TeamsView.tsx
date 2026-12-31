@@ -309,7 +309,7 @@ function Practice({ data, team, players, post, busy }: P) {
         )}
       </div>
       {players.length > 0 && <button type="button" className="btn btn-primary mt-3 w-full" disabled={busy} onClick={() => post({ action: 'practice', day, absentIds: cur }, 'Practice attendance saved')}><Check className="h-4 w-4" /> {saved ? 'Update practice' : 'Save practice'}</button>}
-      <p className="mt-2 text-center text-[13px] text-ink-muted">Click a name to mark absent. {held} practices marked in the last 90 days.</p>
+      <p className="mt-2 text-center text-[13px] text-ink-muted">Tap a name to mark absent. {held} practices marked in the last 90 days.</p>
     </div>
   );
 }

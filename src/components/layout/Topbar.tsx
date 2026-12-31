@@ -38,7 +38,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           className="ml-1 hidden h-10 min-w-0 max-w-md flex-1 items-center gap-2.5 rounded-full border border-ink/10 bg-cream-soft/60 px-4 text-left text-[13px] text-ink-faint transition hover:border-ink/20 sm:flex"
         >
           <Search className="h-4 w-4" strokeWidth={1.8} />
-          <span className="flex-1 truncate">Search students, exams, batches…</span>
+          <span className="flex-1 truncate">{marks ? 'Search students, exams, batches…' : 'Search students, batches…'}</span>
           <kbd className="rounded-md border border-ink/10 bg-white px-1.5 py-0.5 text-[11px] text-ink-muted">Ctrl K</kbd>
         </button>
 

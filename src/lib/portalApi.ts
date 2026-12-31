@@ -7,6 +7,9 @@
  */
 import { setRegion, type Region } from './region';
 
+/** The server's messages are shared with the phone app; on the website there is no pull-down. */
+const webText = (e?: string) => e?.replace(/Pull down to refresh/g, 'Refresh the page');
+
 export class PortalError extends Error {
   constructor(message: string, public status: number) {
     super(message);
@@ -22,10 +25,10 @@ export async function portalApi<T = unknown>(path: string, opts: { method?: 'GET
     cache: 'no-store',
   });
   const data = (await res.json().catch(() => ({}))) as { error?: string };
-  if (res.status === 401 && typeof window !== 'undefined' && !path.includes('/auth/login')) {
-    window.location.replace(`/app-login?next=${encodeURIComponent(window.location.pathname)}`);
+  if (res.status === 401 && typeof window !== 'undefined' && !path.includes('/auth/login') && window.location.pathname !== '/app-login') {
+    window.location.replace(`/app-login?${window.location.pathname.startsWith('/teach') ? 'as=teacher&' : ''}next=${encodeURIComponent(window.location.pathname)}`);
   }
-  if (!res.ok) throw new PortalError(data.error || 'Something went wrong. Please try again.', res.status);
+  if (!res.ok) throw new PortalError(webText(data.error) || 'Something went wrong. Please try again.', res.status);
   return data as T;
 }
 
@@ -56,5 +59,6 @@ export async function loadPortalMe() {
 export async function portalSignOut() {
   const r = await portalApi<{ switched?: boolean }>('/api/app/auth/logout', { body: {} }).catch(() => null);
   // A parent with another child signed in on this browser carries on as that child.
-  window.location.replace(r?.switched ? '/family' : '/app-login');
+  // Back to the same sign-in tab (teacher or parent).
+  window.location.replace(r?.switched ? '/family' : window.location.pathname.startsWith('/teach') ? '/app-login?as=teacher' : '/app-login');
 }

@@ -32,7 +32,7 @@ export interface AdminWorkspace {
 export async function GET(req: NextRequest) {
   const user = await getSession(req);
   if (!user) return json({ error: 'Sign in required.' }, 401);
-  if (!isAdmin(user.email)) return json({ error: 'Not allowed.' }, 403);
+  if (!user.emailVerified || !isAdmin(user.email)) return json({ error: 'Not allowed.' }, 403);
   const { query } = await db();
   const { rows } = await query<{
     id: string;

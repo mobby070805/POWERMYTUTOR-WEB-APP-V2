@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   for (const k of KINDS) collections[k] = [];
   for (const r of records) (collections[r.kind] ??= []).push(typeof r.data === 'string' ? JSON.parse(r.data) : r.data);
   const body: ServerData = {
-    user: { id: user.id, email: user.email, name: user.name, role: user.role, admin: isAdmin(user.email) },
+    user: { id: user.id, email: user.email, name: user.name, role: user.role, admin: user.emailVerified && isAdmin(user.email) },
     workspace: { id: user.workspaceId, name: ws[0]?.name ?? '' },
     billing,
     collections,

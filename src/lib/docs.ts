@@ -5,7 +5,7 @@
  */
 // Same document designs as the phone app (APP/mobile/src/lib/docs.ts): invoices, receipts, report cards,
 // certificates and payslips. On the web they open in a new tab, ready to print or save as PDF.
-import { US_SCALE_NOTE, dayMonth, formatMoneyExact, isUS, words } from './region';
+import { US_SCALE_NOTE, dayMonth, formatMoneyExact, isUS, words, localDay } from './region';
 
 /** Files are on this same website, so their links work as they are. */
 const fileUrl = (u: string) => u;
@@ -111,7 +111,7 @@ export function reportHtml(i: Inst, d: ReportDoc) {
   const us = isUS();
   const scale = us ? US_SCALE_NOTE : `A ${b.A}–100 · B ${b.B}–${b.A - 1} · C ${b.C}–${b.B - 1} · D ${b.D}–${b.C - 1} · E below ${b.D}.`;
   const gpaRow = us && d.gpa != null ? `<p class="note"><b>GPA: ${d.gpa.toFixed(2)}</b> (4.0 scale)</p>` : '';
-  return page(`${letterhead(i, 'REPORT CARD', [`<b>${esc(d.term)}</b>`, d.board ? esc(d.board) : '', d.publishedAt ? `Issued: ${fmtDate(d.publishedAt.slice(0, 10))}` : ''].filter(Boolean))}
+  return page(`${letterhead(i, 'REPORT CARD', [`<b>${esc(d.term)}</b>`, d.board ? esc(d.board) : '', d.publishedAt ? `Issued: ${fmtDate(localDay(d.publishedAt))}` : ''].filter(Boolean))}
   <div class="boxes"><div class="box"><h4>Student</h4><p><b>${esc(d.student.name)}</b></p><p>Student ID: ${esc(d.student.code)}</p></div>
   <div class="box"><h4>Class</h4><p><b>${esc(d.student.section)}</b></p>${d.student.roll ? `<p>Roll no.: ${esc(d.student.roll)}</p>` : ''}</div></div>
   <table><tr><th class="c">#</th><th>Subject</th><th class="r">${us ? 'Score' : 'Marks'}</th><th class="r">Max</th><th class="r">%</th><th class="c">Grade</th></tr>${rows}${pe}

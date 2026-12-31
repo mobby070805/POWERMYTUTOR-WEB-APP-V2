@@ -96,7 +96,7 @@ function ProfileSection() {
 
   return (
     <section id="profile" className="card card-pad scroll-mt-24">
-      <CardHeader title="Center profile" sub="Printed on report cards and result sheets." />
+      <CardHeader title="Center profile" sub="Shown on invoices, receipts and reports." />
       <form
         className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2"
         onSubmit={(e) => {
@@ -545,7 +545,7 @@ function FeesSection() {
         </div>
 
         <label className="flex items-start gap-3 rounded-2xl border border-ink/10 p-3.5 sm:col-span-2">
-          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#1C1917]" checked={b.autoCreate} onChange={(e) => setB({ ...b, autoCreate: e.target.checked })} />
+          <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand" checked={b.autoCreate} onChange={(e) => setB({ ...b, autoCreate: e.target.checked })} />
           <span className="text-sm">
             <span className="font-semibold text-ink">Create invoices automatically on the billing day</span>
             <span className="block text-[13px] text-ink-muted">
@@ -609,7 +609,7 @@ function PortalSection() {
     <section id="portal" className="card card-pad scroll-mt-24">
       <CardHeader
         title="Parent portal"
-        sub="Parents tap “Parents login” on your website and see their own child’s marks, attendance and upcoming exams — nothing about other students."
+        sub="Parents tap “Parents login” on your website and see only their own child."
         action={
           <a href="/parent" target="_blank" rel="noopener" className="btn-ghost btn-sm">
             <ExternalLink className="h-4 w-4" strokeWidth={1.8} />
@@ -669,17 +669,11 @@ function PortalSection() {
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-semibold text-ink">Tell parents how to sign in</p>
             <p className="mt-0.5 text-[13px] text-ink-muted">
-              Their mobile number (as saved on the student) and the child’s student ID, e.g. <span className="num">STU-1024</span>. Parents with two
-              children at your center see both.
+              Your institute code, the child’s student ID (e.g. <span className="num">STU-1024</span>) and the password from App logins.
             </p>
           </div>
         </li>
       </ol>
-      <p className="mt-5 rounded-2xl bg-cream-soft p-3.5 text-[13px] text-ink-soft">
-        <span className="font-semibold text-ink">Before launch: </span>
-        your data is still saved only in this browser, so parents on their own phones can sign in once the app is online with its database (roadmap
-        phase 1). Use <span className="font-semibold text-ink">Preview</span> to see exactly what they’ll get.
-      </p>
     </section>
   );
 }

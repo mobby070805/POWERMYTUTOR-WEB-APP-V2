@@ -92,6 +92,7 @@ export function ExamsView() {
       />
 
       <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+        <div className="-mx-1 overflow-x-auto px-1 pb-0.5">
         <Segmented
           id="exam-status"
           value={status}
@@ -103,12 +104,13 @@ export function ExamsView() {
             { value: 'completed', label: `Completed ${counts.completed}` },
           ]}
         />
-        <div className="flex gap-2">
-          <div className="relative flex-1 lg:w-56 lg:flex-none">
+        </div>
+        <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+          <div className="relative w-full sm:w-auto sm:flex-1 lg:w-56 lg:flex-none">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" strokeWidth={1.8} />
             <input className="input rounded-full py-2 pl-9 text-[13px]" placeholder="Search exams" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
-          <select className="select w-32 rounded-full py-2 text-[13px]" value={groupId} onChange={(e) => setGroupId(e.target.value)} aria-label="Group">
+          <select className="select min-w-0 flex-1 rounded-full py-2 text-[13px] sm:w-32 sm:flex-none" value={groupId} onChange={(e) => setGroupId(e.target.value)} aria-label="Group">
             <option value="all">All exam types</option>
             {usedGroups.map((g) => (
               <option key={g.id} value={g.id}>
@@ -116,7 +118,7 @@ export function ExamsView() {
               </option>
             ))}
           </select>
-          <select className="select w-32 rounded-full py-2 text-[13px]" value={classId} onChange={(e) => setClassId(e.target.value)} aria-label={terms.Level}>
+          <select className="select min-w-0 flex-1 rounded-full py-2 text-[13px] sm:w-32 sm:flex-none" value={classId} onChange={(e) => setClassId(e.target.value)} aria-label={terms.Level}>
             <option value="">All {terms.levels}</option>
             {classes.map((c) => (
               <option key={c.id} value={c.id}>

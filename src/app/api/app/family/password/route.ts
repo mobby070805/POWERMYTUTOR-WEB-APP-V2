@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { NextRequest } from 'next/server';
 import { hashPassword, json, verifyPassword } from '@/lib/server/auth';
 import { db } from '@/lib/server/db';
-import { appAllowAttempt } from '@/lib/server/appAuth';
+import { appAllowAttempt, portalToken } from '@/lib/server/appAuth';
 import { requireFamily } from '@/lib/server/appFamily';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,8 @@ export async function POST(req: NextRequest) {
   const { rows } = await query<{ password_hash: string }>(`select password_hash from app_accounts where id = $1`, [auth.user.subjectId]);
   if (!rows[0] || !(await verifyPassword(current, rows[0].password_hash))) return json({ error: 'Your current password is wrong.' }, 401);
   await query(`update app_accounts set password_hash = $2 where id = $1`, [auth.user.subjectId, await hashPassword(next)]);
-  const token = /^Bearer\s+(\S+)$/i.exec(req.headers.get('authorization') ?? '')?.[1] ?? '';
+  // This phone (Bearer) or this browser (the web cookie) stays signed in.
+  const token = /^Bearer\s+(\S+)$/i.exec(req.headers.get('authorization') ?? '')?.[1] ?? portalToken(req) ?? '';
   const keep = createHash('sha256').update(token).digest('hex');
   await query(`delete from app_sessions where subject_kind = 'account' and subject_id = $1 and token_hash <> $2`, [auth.user.subjectId, keep]);
   return json({ ok: true });

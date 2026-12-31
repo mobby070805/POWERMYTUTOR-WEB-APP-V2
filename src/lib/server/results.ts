@@ -3,6 +3,7 @@
  * domain, loads that center's classes, exams and marks from the workspace, and builds the view.
  * Nothing else from the account (fees, phone numbers, notes…) is ever sent to the page.
  */
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { indexMarks } from '@/lib/analytics';
 import { todayISO } from '@/lib/format';
 import { type CenterData, DEFAULT_SETTINGS, type ExplorerView, type PageSettings, PASSWORD, type Selection, accessFor, examBatches, explore, normPassword, shortName } from '@/lib/results';
@@ -82,7 +83,26 @@ export interface PublicPage {
 
 /** Codes a parent's browser has saved (cookie), newest last. */
 export const CODES_COOKIE = 'pmt_codes';
-export const parseCodes = (v: string | undefined) => (v ?? '').split('.').filter((c) => PASSWORD.test(c)).slice(-60);
+// Each saved code carries a server signature, so only /api/results/unlock (which is rate-limited)
+// can add one: a hand-made cookie full of guesses opens nothing.
+const codeKey = () => process.env.RESULTS_COOKIE_SECRET || process.env.DATABASE_URL || 'local-test-only';
+const codeSig = (c: string) => createHmac('sha256', codeKey()).update(`results-code:${c}`).digest('base64url').slice(0, 22);
+export const signCode = (c: string) => `${c}_${codeSig(c)}`;
+export const parseCodes = (v: string | undefined) =>
+  (v ?? '')
+    .split('.')
+    .map((e) => {
+      // The signature itself may contain '_', so split at the first one only.
+      const i = e.indexOf('_');
+      const c = i > 0 ? e.slice(0, i) : '';
+      const sig = i > 0 ? e.slice(i + 1) : '';
+      if (!c || !sig || !PASSWORD.test(c)) return '';
+      const want = Buffer.from(codeSig(c));
+      const got = Buffer.from(sig);
+      return got.length === want.length && timingSafeEqual(got, want) ? c : '';
+    })
+    .filter(Boolean)
+    .slice(-60);
 
 async function pageRow(query: Query, by: { slug?: string; domain?: string }) {
   const { rows } = await query<PageRow>(

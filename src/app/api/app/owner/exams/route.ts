@@ -21,6 +21,17 @@ interface Student { id: string; batchId: string; status: string }
 
 const parse = <T,>(d: unknown) => (typeof d === 'string' ? JSON.parse(d) : d) as T;
 
+/** A school's exam: which term it counts for ({ term, kind }), for the website's exam form. */
+export async function GET(req: NextRequest) {
+  const auth = await requireOwner(req);
+  if (auth.error) return auth.error;
+  const examId = req.nextUrl.searchParams.get('examId') ?? '';
+  if (!ID.test(examId)) return json({ meta: null });
+  const { query } = await db();
+  const { rows } = await query<{ term: string; kind: string }>(`select term, kind from app_exam_meta where workspace_id = $1 and exam_id = $2`, [auth.user.workspaceId, examId]);
+  return json({ meta: rows[0] ? { term: rows[0].term, kind: rows[0].kind === 'term' ? 'term' : 'test' } : null });
+}
+
 export async function POST(req: NextRequest) {
   const auth = await requireOwner(req);
   if (auth.error) return auth.error;
@@ -99,6 +110,20 @@ export async function POST(req: NextRequest) {
     });
     if ('error' in out) return json({ error: out.error }, out.status);
     return json({ ok: true, ids: out.ids });
+  }
+
+  // The website's exam form (schools): set which term the exam counts for. Term exams add up to the term result.
+  if (action === 'meta') {
+    const examId = String(b?.examId ?? '');
+    const term = String(b?.term ?? '');
+    const kind = b?.kind === 'term' ? 'term' : 'test';
+    const school = await readSchool(ws);
+    if (!school) return json({ error: 'Only schools use terms.' }, 400);
+    if (!ID.test(examId)) return json({ error: 'Exam not found.' }, 404);
+    if (!school.terms.includes(term)) return json({ error: 'Choose the term.' }, 400);
+    await tx((q) => q(`insert into app_exam_meta (workspace_id, exam_id, term, kind, created_by) values ($1, $2, $3, $4, 'owner')
+      on conflict (workspace_id, exam_id) do update set term = excluded.term, kind = excluded.kind`, [ws, examId, term, kind]));
+    return json({ ok: true });
   }
 
   if (action === 'marks') {

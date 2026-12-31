@@ -6,8 +6,11 @@
  * for the Admin, so both apps read and write exactly the same data.
  */
 import { useEffect, useState } from 'react';
-import { setRegion, type Region } from './region';
+import { setRegion, setSchoolBands, type Region, type SchoolBands } from './region';
 import { wordsFor } from './activities';
+
+/** The server's messages are shared with the phone app; on the website there is no pull-down. */
+const webText = (e?: string) => e?.replace(/Pull down to refresh/g, 'Refresh the page');
 
 export class AppApiError extends Error {
   constructor(message: string, public status: number, public gate?: string) {
@@ -24,7 +27,7 @@ export async function appApi<T = unknown>(path: string, opts: { method?: 'GET' |
     cache: 'no-store',
   });
   const data = (await res.json().catch(() => ({}))) as { error?: string; gate?: string };
-  if (!res.ok) throw new AppApiError(data.error || 'Something went wrong. Please try again.', res.status, data.gate);
+  if (!res.ok) throw new AppApiError(webText(data.error) || 'Something went wrong. Please try again.', res.status, data.gate);
   return data as T;
 }
 
@@ -99,6 +102,7 @@ export function useIsSchool() {
 }
 
 const REGION_KEY = 'pmt_region';
+const BANDS_KEY = 'pmt_bands';
 
 /**
  * For the whole Admin website: the academy's country (money, dates, US grades and words), remembered
@@ -110,6 +114,8 @@ export function useWebRegion() {
     try {
       const saved = typeof window !== 'undefined' ? window.localStorage.getItem(REGION_KEY) : null;
       if (saved) setRegion(JSON.parse(saved) as Region);
+      const bands = typeof window !== 'undefined' ? window.localStorage.getItem(BANDS_KEY) : null;
+      if (bands) setSchoolBands(JSON.parse(bands) as SchoolBands);
     } catch {
       // Nothing saved: India until the server answers.
     }
@@ -124,6 +130,19 @@ export function useWebRegion() {
         cached = m;
         if (next !== before) {
           window.localStorage.setItem(REGION_KEY, next);
+          setVersion((v) => v + 1);
+        }
+      })
+      .catch(() => undefined);
+    // A school grades with its own bands (same as the report card).
+    appApi<{ school: { gradeBands: SchoolBands } | null }>('/api/app/owner/school')
+      .then((r) => {
+        const b = r.school?.gradeBands ?? null;
+        const next = JSON.stringify(b);
+        setSchoolBands(b);
+        if (next !== (window.localStorage.getItem(BANDS_KEY) ?? 'null')) {
+          if (b) window.localStorage.setItem(BANDS_KEY, next);
+          else window.localStorage.removeItem(BANDS_KEY);
           setVersion((v) => v + 1);
         }
       })

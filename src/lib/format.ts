@@ -1,4 +1,4 @@
-import { US_LETTERS, dayMonth, formatMoney, isUS, region, usLetter } from './region';
+import { US_LETTERS, dayMonth, formatMoney, isUS, region, schoolBands, usLetter } from './region';
 import type { GradingScale } from './types';
 
 export function uid(prefix: string) {
@@ -113,7 +113,7 @@ export function weekdayOf(iso: string) {
 export function formatRupees(n: number) {
   // The academy's own money: ₹ exactly as before in India; $, AED, £… elsewhere.
   const r = region();
-  if (r.india && r.symbol === '₹') return `₹${n.toLocaleString('en-IN')}`;
+  if (r.india && r.symbol === '₹') return `${n < 0 ? '-' : ''}₹${Math.abs(n).toLocaleString('en-IN')}`;
   return formatMoney(n);
 }
 
@@ -163,6 +163,9 @@ export function plural(n: number, word: string, pluralWord = `${word}s`) {
 export function gradeFor(percent: number, scale: GradingScale) {
   // United States: the usual A–F with + and − (A 90–100 … F below 60).
   if (isUS()) return usLetter(percent);
+  // A school: its own bands, the same as the report card (A … E).
+  const sb = schoolBands();
+  if (sb) return percent >= sb.A ? 'A' : percent >= sb.B ? 'B' : percent >= sb.C ? 'C' : percent >= sb.D ? 'D' : 'E';
   if (percent >= scale.aPlus) return 'A+';
   if (percent >= scale.a) return 'A';
   if (percent >= scale.bPlus) return 'B+';
@@ -174,7 +177,7 @@ export function gradeFor(percent: number, scale: GradingScale) {
 export const GRADES = ['A+', 'A', 'B+', 'B', 'C', 'D'] as const;
 
 /** The grades charts and counts use: A+ … D, or in the US A, B, C, D, F (a B+ counts as B). */
-export const gradeList = (): string[] => (isUS() ? US_LETTERS : [...GRADES]);
+export const gradeList = (): string[] => (isUS() ? US_LETTERS : schoolBands() ? ['A', 'B', 'C', 'D', 'E'] : [...GRADES]);
 export const gradeBucket = (percent: number, scale: GradingScale) => (isUS() ? usLetter(percent)[0] : gradeFor(percent, scale));
 
 export function greeting(d = new Date()) {

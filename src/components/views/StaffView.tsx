@@ -74,7 +74,7 @@ export function StaffView() {
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-semibold text-ink">{t.name}</div>
                     <div className="text-[13px] text-ink-muted">
-                      {today?.inAt ? `In ${clock(today.inAt)}${today.outAt ? ` · out ${clock(today.outAt)}` : ''}` : onLeave ? 'On leave today' : 'Not in today'} · {days} days this month
+                      {today?.inAt ? `In ${clock(today.inAt)}${today.outAt ? ` · out ${clock(today.outAt)}` : ''}` : onLeave ? 'On leave today' : 'Not in today'} · {days === 1 ? '1 day' : `${days} days`} this month
                     </div>
                   </div>
                   <span className={`pill ${pill[1]}`}>{pill[0]}</span>

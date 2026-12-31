@@ -126,7 +126,7 @@ export function ExamDetailView({ id }: { id: string }) {
       {status === 'partial' && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink/15 bg-white px-4 py-3 text-sm">
           <span>
-            <span className="font-semibold">{missing.length} students still need marks.</span>{' '}
+            <span className="font-semibold">{missing.length === 1 ? '1 student still needs marks.' : `${missing.length} students still need marks.`}</span>{' '}
             <span className="text-ink-muted">Averages below use the {stats.entered} entered so far.</span>
           </span>
           <Link href={`/marks?exam=${exam.id}`} className="btn-primary btn-sm">
